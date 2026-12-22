@@ -7,41 +7,29 @@ description: Load task requirements, specs and conventions before coding. Use in
 
 > **Project gate**: stop if the repository root lacks `.specrune/` or contains `.specrune-disabled`; do not run any step of this skill.
 
-Read the specs before coding so implementation follows them, not habits.
-
-## Who this skill is for
-
-- **Main session** — read the task and specs, state the boundary, then dispatch `specrune-implement`.
-- **Dispatched `specrune-implement` sub-agent** — run the steps on the task path the parent supplied.
+Main session: check specs and scope, then dispatch `specrune-implement`.
+Name needed skills explicitly. Coordinate [system tests](./references/system-test.md)
+when required.
 
 ## Sub-agent boundaries
 
-If you are the dispatched `specrune-implement` sub-agent:
-
-- Use the task path from the parent's prompt or curated context. Do not run `task current` to discover the parent task.
-- Do not create, start, finish, or archive tasks; do not commit.
-- Load any additional skills named in your dispatch prompt, not only this role skill.
-- If the curated context is missing or incomplete, report it before editing.
+If you are the dispatched `specrune-implement` sub-agent, use the supplied task
+path. Do not run `task current` to discover the parent task. Leave task state
+unchanged and do not commit.
 
 ## Dispatch note
 
-The main session may have loaded other skills. They are not inherited
-automatically: name the ones the sub-agent needs in the dispatch prompt. The
-sub-agent loads its role skill and those named skills.
-
-When required, coordinate [independent system tests](./references/system-test.md) alongside implementation.
+Load role skills and those named in your dispatch prompt. Report incomplete
+context before editing.
 
 ## Steps
 
-1. **Read planning artifacts** (`prd.md` first; `design.md` / `implement.md` when present). Main session uses `specrune task current` / `specrune task show <task>`; a dispatched sub-agent uses the task path from its parent, never `task current`.
+1. Read `prd.md`, then available `design.md` and `implement.md`.
+   Main session: `specrune task current` and `specrune task show <task>`.
    Online mode (`external_tracker.mode: online`): read/write sections with `specrune task doc <task> <prd|design|implement>` and `--set --stdin`. `task show` reports mode and cache; a missing cache is not a blocker — run `specrune task doc <task> --refresh` with network.
-2. **Find applicable specs**: run `specrune packages` and `specrune specs` (add `--verbose` for bytes/density/index refs). Read `.specrune/spec/<package>/<layer>/index.md` for each package touched and follow it into concrete guidelines — the index is a pointer, not the goal. Include `spec/guides/index.md` for cross-cutting checklists.
-3. **State the change boundary** before writing code for a non-trivial change (more than one file, crosses a layer, changes a public interface, or edits code you did not just write):
-   - the behavior gap between now and target
-   - where that behavior actually lives (not the easiest interception point)
-   - files expected to change, and why each is necessary
-   - what this task explicitly does not do
-   - how a local refactor's behavior is shown unchanged
-
-   If the real scope is clearly larger, say so before continuing; do not widen
-   the change on your own.
+2. Run `specrune packages` and `specrune specs`. Follow
+   `.specrune/spec/<package>/<layer>/index.md` to applicable specs, including
+   `spec/guides/index.md`.
+3. Before non-trivial edits (multiple files, cross-layer, public API or
+   existing code), state the behavior gap, owner, files and reasons,
+   exclusions and regression checks. Report wider scope before proceeding.

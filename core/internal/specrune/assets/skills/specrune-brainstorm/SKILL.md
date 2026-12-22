@@ -20,10 +20,8 @@ description: Turn a request into requirements and planning artifacts. Use when r
 
 ## Evidence rule (non-negotiable)
 
-If the repository can answer it — code, tests, configs, docs, specs, task
-history, past sessions — explore instead of asking. Ask only for product intent,
-preference, scope, risk tolerance, or decisions inspection leaves ambiguous.
-Existing patterns are evidence, not decisions.
+Inspect repository evidence first. Ask only about unresolved user decisions.
+Patterns alone cannot settle intent.
 
 ## Preconditions
 

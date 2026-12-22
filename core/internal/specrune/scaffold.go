@@ -355,8 +355,8 @@ Green: no new blocker/major, all closed; ` + systemTestFinishHint + `. specrune 
 ` + "```" + `
 [workflow-state:in_progress-implement-inline]
 Phase 2 — Execute (implement inline). Active task: {task}
-` + systemTestParallelHint + ` Step 2.1: specrune-before-dev; implement here; curate implement.jsonl.
-Step 2.2: dispatch a fresh specrune-check; review.md. Step 2.3 fix yourself until green (no new blocker/major, all closed); ` + systemTestFinishHint + `.
+` + systemTestParallelHint + ` Step 2.1: specrune-before-dev; implement in this session; curate implement.jsonl.
+Step 2.2: dispatch a fresh specrune-check; review.md. Step 2.3 fix open findings yourself until green (no new blocker/major, all closed); ` + systemTestFinishHint + `.
 specrune context --mode phase --step N.N
 [/workflow-state:in_progress-implement-inline]
 ` + "```" + `
