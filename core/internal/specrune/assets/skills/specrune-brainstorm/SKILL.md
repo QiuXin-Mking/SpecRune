@@ -74,6 +74,8 @@ rules.
 5. If a user-owned decision remains, ask one highest-value question with your
    recommendation and the trade-off, then stop; no implementation this turn.
 6. After each answer, update `prd.md`, recompute the inventory, repeat from 4.
+   If applicable, follow the system-test.md reference of specrune-before-dev (Planning)
+   before approval.
 7. With no decision left, create or update `design.md` / `implement.md` for
    complex tasks.
 8. Run the convergence gates, present the summary, and stop. Only explicit

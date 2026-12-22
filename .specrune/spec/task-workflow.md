@@ -1,5 +1,13 @@
 # 任务工作流契约
 
+## 并行系统测试 {#parallel-system-test}
+
+Native 和 TDD 的规划、开发入口、状态提示和收尾遵循同一份[系统测试指令](../../core/internal/specrune/assets/skills/specrune-before-dev/references/system-test.md)。
+主会话依据 PRD 中独立一行的 `System test: required` 或 `System test: skipped` 和理由决定是否派发。
+需要测试时，独立测试子代理从需求推导用例，落盘后再接触实现并写脚本。无隔离能力或显式 inline 时披露限制并遵守项目规则。
+项目决定环境和授权，写入限明确授权、可重置的隔离样本。报告保留失败、复跑和人工结论。
+启用测试的任务由收尾技能核对本版人工验收。兼容未采用此协议的自定义工作流，不改变 CLI 生命周期。
+
 ## `ValidateWorkflow` 落实面包屑必做步不变量 {#validate-workflow-invariant}
 
 ### 背景 {#validate-workflow-background}

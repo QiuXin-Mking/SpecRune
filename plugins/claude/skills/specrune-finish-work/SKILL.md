@@ -19,10 +19,15 @@ specrune context --mode record
 git status --porcelain
 ```
 
-Record mode lists active tasks, dirty paths, and recent commits (hashes Step 3
-needs). If it surfaces other completed tasks, ask once — "These N tasks look
-done — archive them too this round? [y/N]", default no. The bound task is
-archived regardless.
+Record mode lists active tasks, dirty paths, and recent commits (the hashes
+Step 3 needs). If it surfaces other completed tasks, ask once — "These N tasks
+look done — archive them too this round? [y/N]", default no. Check the bound task and each confirmed extra separately.
+
+For workflows with system testing, check each PRD decision before recording.
+`System test: required` needs explicit human acceptance of this version,
+scope and exceptions in `system-test-report.md`. Skips need reasons.
+Keep unresolved tasks open (stop for the bound task). See Review in
+the system-test.md reference of specrune-before-dev.
 
 ## Step 2: Classify dirty paths
 
@@ -75,9 +80,9 @@ specrune task finish
 specrune task archive <task>
 ```
 
-At minimum the bound task, plus extras confirmed in Step 1. Archive moves the
-directory to `.specrune/tasks/archive/<YYYY-MM>/`, clears session pointers, and
-commits. It marks the task `completed` — except `canceled`, which keeps its
+Only the bound task and confirmed extras that passed Step 1. Archive moves
+the directory to `.specrune/tasks/archive/<YYYY-MM>/`, clears session pointers,
+and commits. It marks the task `completed` — except `canceled`, which keeps its
 status and empty completion date. Skip when there is no task.
 
 ## Where the wrap-up commits go

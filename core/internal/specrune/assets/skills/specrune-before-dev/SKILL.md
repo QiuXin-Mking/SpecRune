@@ -29,6 +29,8 @@ The main session may have loaded other skills. They are not inherited
 automatically: name the ones the sub-agent needs in the dispatch prompt. The
 sub-agent loads its role skill and those named skills.
 
+When required, coordinate [independent system tests](./references/system-test.md) alongside implementation.
+
 ## Steps
 
 1. **Read planning artifacts** (`prd.md` first; `design.md` / `implement.md` when present). Main session uses `specrune task current` / `specrune task show <task>`; a dispatched sub-agent uses the task path from its parent, never `task current`.

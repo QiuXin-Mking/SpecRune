@@ -129,6 +129,23 @@ specrune task start do-something
 只想建核心、不装宿主插件（CI / core-only）时，单独运行
 `specrune init --developer 你的名字`。自动注入还需要安装并启用相应宿主的 Hooks 或插件。
 
+## 并行系统测试
+
+Native 和 TDD 在规划时判断是否有可从运行中的系统验证的行为。在 `prd.md` 单独一行写
+`System test: required`，并说明目标和授权范围。纯文档等无需系统测试的任务写
+`System test: skipped`，下一行说明理由。
+
+开发开始时，主会话并行派发独立测试子代理。它先按需求写 `system-test-cases.md`，
+检查边界、异常、权限和历史数据，再为浏览器场景编写 Playwright 脚本。接口和命令行任务使用项目已有工具。
+宿主无法隔离派发时，说明限制并按项目规则串行处理。目标版本就绪后，在授权范围内运行，
+将结果和证据写入 `system-test-report.md`。最后由人一次审核用例、脚本和结果。
+收尾技能会要求人工验收结论。直接执行 CLI 命令不会强制检查这项工作流约定。
+
+已有项目先用原安装方式更新 CLI 和技能。自定义工作流可运行
+`specrune workflow --template native --create-new`（TDD 换成 `tdd`），
+对照生成的 `.specrune/workflow.md.new`，把规划、派发、收尾和对应的状态提示合入原文件。
+`workflow sync` 只补缺失的状态块。详见[系统测试角色指令](./core/internal/specrune/assets/skills/specrune-before-dev/references/system-test.md)。
+
 ## 宿主内入口
 
 11 个 `specrune-*` 技能由 `specrune skills install` 或宿主安装器安装；DSH 另有一个 `specrune-goal`（仅 DSH 可用，无人值守跑任务）。常用的几个：

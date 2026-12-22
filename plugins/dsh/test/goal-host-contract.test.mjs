@@ -961,3 +961,13 @@ test("K. 技能声明的事实可复现：索引无派发指令、step 正文有
     "索引里出现了 workflow-state 块体——stripStateBlocks 行为变了",
   );
 });
+
+test("无人值守目标与归档清单保留系统测试的人工验收要求", () => {
+  const objective = SKILL.slice(SKILL.indexOf("Drive SpecRune task"), SKILL.indexOf("Mark the goal complete"));
+  const beforeArchive = SKILL.slice(SKILL.indexOf("## Before archiving"), SKILL.indexOf("4. `specrune session record`"));
+  for (const body of [objective, beforeArchive]) {
+    assert.match(body, /System test: required/);
+    assert.match(body, /explicit\s+human acceptance/);
+  }
+  assert.match(beforeArchive, /system-test-report\.md/);
+});
