@@ -433,11 +433,18 @@ func DelegatedFallbackBreadcrumb() string {
 
 // BreadcrumbInput 是构造一次面包屑所需的全部信息。
 type BreadcrumbInput struct {
+	Role     string // 宿主已知的会话角色，空值沿用主会话语义
 	TaskID   string // task.json 的 id，缺失时用目录名；无活跃任务时为空
 	Status   string // task.json 的 status，或推导出的 no_task / task_error
 	Source   string // 来源标签
 	Platform string
 }
+
+const researchGroupOne = `Research group-1 (main session only): keep single questions unchanged.
+For multiple independent scenarios, map producers, consumers, reverse operations and other callers. Give each question a distinct slug and report. Run authorized research agents in parallel batches within host slots and budget.
+Follow the host dispatch ledger and task checks before each launch. Stop on a failed check. If the host lacks agents, investigate inline.
+Reconcile evidence per scenario. For gaps or conflicts, allow one independent review without prior answers. Report unresolved items.
+Inherit the host model. Only for explicitly authorized lightweight research with a configured gateway rule, put [SR:research-lite] on line 2 after the required task line.`
 
 // BuildBreadcrumb 生成逐轮注入的 `<workflow-state>` 块。
 //
@@ -490,6 +497,11 @@ func BuildBreadcrumb(w *Workflow, in BreadcrumbInput, cfg *Config) (string, bool
 		body = strings.ReplaceAll(body, "{task}", in.TaskID)
 	}
 
+	if key == StatusPlanning && in.Role != RoleSubagent && in.TaskID != "" && body != genericBreadcrumbBody {
+		if profile, _ := cfg.researchProfile(); profile == "group-1" {
+			body += "\n" + researchGroupOne
+		}
+	}
 	header := "Status: " + in.Status
 	if in.TaskID != "" {
 		header = "Task: " + in.TaskID + " (" + in.Status + ")"

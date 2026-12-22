@@ -22,6 +22,7 @@ AI 写代码很快，但没人管它「该做什么、做到了哪、是不是�
 | 注入可观测 | 每份注入落快照（含命中原因与裁剪原因），`snapshot list / show / diff` 可回放任意两轮 |
 | 任务状态机 | create / start / current / finish / archive，会话绑定显式，worktree 天然隔离 |
 | 子代理派发 | `specrune-implement` / `specrune-check` / `specrune-research`，上下文按清单编译，五个宿主各自接线 |
+| [调研路由组](./docs/routing-profiles-proposal.md) | 通过 `dispatch.profile: group-1` 启用分场景并发调研和按需查漏，默认沿用宿主模型 |
 | 技能与命令 | 11 个 `specrune-*` 技能（会话续接、需求收敛、实现、检查、收尾、规范维护、离线看板…），Pi / OpenCode / Claude Code 另有斜杠命令，DSH 另有无人值守驱动 |
 | 记忆与检索 | `session record` 记录会话，`mem search` 检索八家宿主（Claude Code / Codex / Devin / DSH / Grok / OpenCode / Pi / ZCode）的历史对话 |
 | 健康检查 | `doctor` 校验技能 frontmatter、manifest 引用与安装物；`specs --check` 校验规格内引用 |

@@ -654,6 +654,7 @@ func localWorkflowState(root, contextKey, platform, prompt, role string, res *ip
 		TaskID:   active.BreadcrumbID(root),
 		Status:   res.Status,
 		Source:   active.Describe(),
+		Role:     role,
 		Platform: platform,
 	}, cfg)
 	if !ok {

@@ -426,7 +426,7 @@ func TestDoctorReportsProjectDisabled(t *testing.T) {
 }
 
 // TestDoctorWarnsUnknownDispatchPhases 钉住 Phase 3 边界：dispatch 下只认
-// mode / research / implement / check，未知键（如 finish）是 warning 而非 error。
+// mode / profile / research / implement / check，未知键（如 finish）是 warning 而非 error。
 func TestDoctorWarnsUnknownDispatchPhases(t *testing.T) {
 	root := newDoctorRepo(t)
 	if err := os.MkdirAll(filepath.Join(root, DirWorkflow), 0o700); err != nil {
@@ -476,5 +476,27 @@ func TestDoctorConfigParseErrorIsError(t *testing.T) {
 	}
 	if !hasPrefixIn(res.Errors, "解析 ") {
 		t.Errorf("errors 未带解析失败原因: %v", res.Errors)
+	}
+}
+
+func TestDoctorResearchProfile(t *testing.T) {
+	for _, profile := range []string{"default", "group-1", "other"} {
+		t.Run(profile, func(t *testing.T) {
+			root := newDoctorRepo(t)
+			path := filepath.Join(root, DirWorkflow, FileConfig)
+			if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte("dispatch:\n  profile: "+profile+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			res, err := Doctor(root, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !res.OK() || hasPrefixIn(res.Warnings, "dispatch.profile") != (profile == "other") {
+				t.Fatalf("unexpected doctor result: %+v", res)
+			}
+		})
 	}
 }

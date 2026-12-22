@@ -12,6 +12,7 @@ import (
 // 常量被误改时这条用例必须变红，否则插件会在不知情的情况下看到新版本号。
 // 产品版本是诊断字段，插件不依赖它；这里只锁「字段存在」。
 func TestDoctorJSONReportsProtocol(t *testing.T) {
+	isolateSkillsHome(t) // 协议字段测试不应读取开发者的全局技能安装记录。
 	_, app := initProject(t)
 	app.Version = "v-test"
 	var out, stderr strings.Builder
