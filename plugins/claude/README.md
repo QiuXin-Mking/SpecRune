@@ -9,7 +9,7 @@ SpecRune 的 Claude Code 宿主适配与安装器。
 `npm i -g specrune@<本包版本>` 补上（非交互环境不装，直接报错给手打命令），
 也可以先自己装：`npm i -g specrune`。安装器的通用编排是随本包发布的
 `lib/installer-core.mjs`（共享核心的副本，源在仓库 `npm/cli/lib/installer-core.mjs`）；
-本包只保留 Claude Code 的落点、模板与 hooks/env 键级合并。入口命令不变：
+本包只保留 Claude Code 的落点、模板与 hooks/statusLine/env 键级合并。入口命令不变：
 `specrune-claude install` 仍是用户入口；不带子命令时等价 install，并先打印本次
 scope 与目标目录。
 默认按项目安装（`<项目>/.claude/`）；缺 `.specrune/workflow.md` 时安装器会先
@@ -65,8 +65,9 @@ npx specrune-claude install --developer "你的名字"
 |---|---|---|
 | `agents/specrune-*.md` | `~/.claude/agents/` | implement / check / research 子代理 |
 | `commands/specrune-*.md` | `~/.claude/commands/` | `/specrune-start` 等斜杠命令 |
+| `hooks/specrune-statusline.py` | `~/.claude/hooks/` | Claude Code 状态栏脚本（经 `python3` 调用） |
 | `skills/<name>/**` | `~/.claude/skills/` | 由 `specrune skills install --adapter claude` 创建（链接优先，复制回退；Claude 只扫 `.claude/skills/`） |
-| `settings.json` | `~/.claude/settings.json` | 只合并事件 hook 与 env 键 |
+| `settings.json` | `~/.claude/settings.json` | 只合并事件 hook、statusLine 与 env 键 |
 
 `hook` 命令写成 `"<机器上那份 specrune>" hook-claude`（路径带引号，含空格也能
 执行）。一个 CLI 都找不到时不写宿主文件、直接失败并打印安装命令；升级时旧的裸命令
@@ -89,14 +90,39 @@ npx specrune-claude install --developer "你的名字"
     "UserPromptSubmit": [
       { "hooks": [{ "type": "command", "command": "\"/usr/local/bin/specrune\" hook-claude", "timeout": 15 }] }
     ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "python3 \"/home/user/.claude/hooks/specrune-statusline.py\""
   }
 }
 ```
 
 用户的其它键、其它 hook 分组与 env 键原样保留；`env` 键只在用户未设时补，
-用户改过的值不会被覆盖。非法 JSON 不改并告警；卸载只擦本工具的 hook 条目与
-env 键、删除 `<宿主根>/specrune/` 二进制目录，擦完为空才删 settings 文件（与
-Go 的 `mergeClaudeSettings` / `ScrubClaudeSettings` 同语义）。
+用户改过的值不会被覆盖。`statusLine` 只在没有配置时写入；已有其它 statusLine
+时保留用户配置并告警，不覆盖。非法 JSON 不改并告警；卸载只擦本工具的 hook
+条目、statusLine 与 env 键、删除 `<宿主根>/specrune/` 二进制目录，擦完为空
+才删 settings 文件（与 Go 的 `mergeClaudeSettings` / `ScrubClaudeSettings`
+同语义）。
+
+### 状态栏（statusLine）
+
+安装器把 `hooks/specrune-statusline.py` 落到宿主根，并把 `settings.json` 的
+`statusLine.command` 指向它（POSIX 用 `python3`，Windows 用 `python`）。状态栏
+沿用 Trellis 时代脚本的形态，数据源读 `.specrune/` 小文件、不起 `specrune`
+子进程：
+
+- 有任务绑定时首行显示 `[优先级] 标题 (状态)`
+- 信息行显示模型 · ctx 占用 · 分支 · 时长 · 开发者 · 任务数；宿主提供
+  `rate_limits` 时追加 5h/7d 额度
+- 当前任务读 `.specrune/.runtime/sessions/claude_<session_id>.json` 的
+  `current_task`，回落 `.specrune/.current-task` 指针；任务数读
+  `.specrune/tasks/*/task.json`（排除 archive）
+- 调试开关：`SPECRUNE_STATUSLINE_DEBUG=1` 时把调用与 stdin 落到
+  `~/.claude/statusline-debug.log` / `statusline-last-input.json`，默认不落盘
+
+需要本机有 Python 3。project 模式下脚本与配置都在 `<项目>/.claude/`，global
+模式在 `~/.claude/`；卸载随本工具文件一起删除，已有用户的 statusLine 不会动。
 
 状态写在 `<宿主根>/specrune-install.json`（项目级为
 `.specrune/.state/plugins/claude.json`），记录 `{ protocol, version, files }`。
@@ -136,7 +162,7 @@ CLI 已不再提供平台旧文件检测（`specrune doctor` 只校验研究与�
 npm test
 ```
 
-包内 agents、settings 是 Claude Code 适配的权威副本；`commands/` 三份（start / next /
+包内 agents、hooks、settings 是 Claude Code 适配的权威副本；`commands/` 三份（start / next /
 finish-work）都是入口，不是正文——`start` 与 `next` 的正文在 `specrune-next` 技能里，
 `finish-work` 的在 `specrune-finish-work` 技能里。包内 `skills/` 是旧版安装器的兼容副本，
 新版技能正文由 CLI 的 `specrune skills install` 链接/复制。

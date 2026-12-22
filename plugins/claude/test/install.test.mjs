@@ -24,13 +24,17 @@ import {
   ENV_KEY,
   HOOK_COMMAND,
   SESSION_MATCHERS,
+  STATUSLINE_REL,
   bundledRel,
   contentHash,
   defaultSettings,
   isOurHookCommand,
+  isOurStatusLineCommand,
   mergeSettings,
   scrubSettings,
   settingsHasOurHook,
+  settingsHasOurStatusLine,
+  statusLineCommandFor,
   templateFiles,
 } from "../src/install.mjs";
 
@@ -144,7 +148,7 @@ function expectedRels() {
   const commands = readdirSync(join(PKG_ROOT, "commands"))
     .filter((n) => n.endsWith(".md"))
     .map((n) => `commands/${n}`);
-  return [...agents, ...commands].sort();
+  return [...agents, ...commands, STATUSLINE_REL].sort();
 }
 
 function assertInstalled(root) {
@@ -184,6 +188,13 @@ const FIXTURE_PATHEXT = ".COM;.EXE;.BAT;.cmd";
 
 function expectedHookCommandFor(cli) {
   return `${JSON.stringify(resolve(cli))} hook-claude`;
+}
+
+// 全新安装的 settings.json = 包内模板（换绝对 CLI 命令）+ 本工具写入的 statusLine。
+function expectedFreshSettings(root, cli = DEFAULT_CLI) {
+  const doc = JSON.parse(defaultSettings(expectedHookCommandFor(cli)));
+  doc.statusLine = { type: "command", command: statusLineCommandFor(root) };
+  return JSON.stringify(doc, null, 2) + "\n";
 }
 
 function ourHookCount(hooks, root = "", owned = [DEFAULT_CLI]) {
@@ -260,6 +271,42 @@ test("mergeSettings 不覆盖用户已设的 env 值", () => {
   assert.equal(JSON.parse(merged.content).env[ENV_KEY], "0");
 });
 
+test("mergeSettings 写入 statusLine 命令并保持幂等", () => {
+  const root = tempDir("specrune-claude-sl-merge-");
+  const merged = mergeSettings(JSON.stringify({}), root);
+  assert.equal(merged.changed, true, merged.error);
+  assert.equal(merged.warning, "");
+  const doc = JSON.parse(merged.content);
+  assert.deepEqual(doc.statusLine, {
+    type: "command",
+    command: statusLineCommandFor(root),
+  });
+  assert.ok(isOurStatusLineCommand(doc.statusLine.command, root));
+  assert.ok(settingsHasOurStatusLine(merged.content, root));
+  assert.ok(!settingsHasOurStatusLine(merged.content, tempDir("specrune-claude-sl-other-")));
+
+  const twice = mergeSettings(merged.content, root);
+  assert.equal(twice.changed, false);
+  assert.equal(twice.content, merged.content);
+  assert.equal(twice.warning, "");
+});
+
+test("mergeSettings 保留用户已有的 statusLine 并返回告警", () => {
+  const root = tempDir("specrune-claude-sl-conflict-");
+  const userStatusLine = { type: "command", command: "node my-status.js" };
+  const raw = JSON.stringify({ statusLine: userStatusLine }, null, 2);
+  const merged = mergeSettings(raw, root);
+  assert.equal(merged.changed, true, merged.error);
+  assert.match(merged.warning, /已存在其它 statusLine.*保留未覆盖/);
+  const doc = JSON.parse(merged.content);
+  assert.deepEqual(doc.statusLine, userStatusLine);
+  assert.equal(settingsHasOurStatusLine(merged.content, root), false);
+
+  const twice = mergeSettings(merged.content, root);
+  assert.equal(twice.changed, false);
+  assert.match(twice.warning, /保留未覆盖/);
+});
+
 test("mergeSettings 拒绝非法 JSON 与结构不可控的键", () => {
   for (const raw of [
     "{ broken",
@@ -324,6 +371,28 @@ test("scrubSettings 保留用户改过的 env 值与非法 JSON", () => {
   assert.ok(bad.error);
 });
 
+test("scrubSettings 只擦本工具写入的 statusLine", () => {
+  const root = tempDir("specrune-claude-sl-scrub-");
+  const mine = JSON.stringify(
+    { statusLine: { type: "command", command: statusLineCommandFor(root) } },
+    null,
+    2,
+  );
+  const scrubbed = scrubSettings(mine, root);
+  assert.equal(scrubbed.changed, true, scrubbed.error);
+  assert.equal(JSON.parse(scrubbed.content).statusLine, undefined);
+  assert.equal(scrubbed.fullyEmpty, true);
+
+  const user = JSON.stringify(
+    { statusLine: { type: "command", command: "node my-status.js" } },
+    null,
+    2,
+  );
+  const kept = scrubSettings(user, root);
+  assert.equal(kept.changed, false);
+  assert.equal(kept.content, user);
+});
+
 test("全新 global 安装：落 agents、commands、settings 与状态", () => {
   const root = tempDir("specrune-claude-global-");
   const result = installGlobal(["--dir", root]);
@@ -332,12 +401,17 @@ test("全新 global 安装：落 agents、commands、settings 与状态", () => 
 
   assert.equal(
     readFileSync(join(root, "settings.json"), "utf8"),
-    defaultSettings(expectedHookCommandFor(DEFAULT_CLI)),
-    "全新安装的 settings.json 应等于包内模板，只把裸命令换成共享 CLI 的绝对路径",
+    expectedFreshSettings(root),
+    "全新安装的 settings.json 应等于包内模板 + 绝对 CLI 命令 + statusLine",
   );
   assert.equal(readFileSync(join(root, "agents", "specrune-implement.md"), "utf8"),
     readFileSync(join(PKG_ROOT, "agents", "specrune-implement.md"), "utf8"));
-  assert.ok(settingsHasOurHook(readFileSync(join(root, "settings.json"), "utf8"), "", [DEFAULT_CLI]));
+  assert.equal(readFileSync(join(root, ...STATUSLINE_REL.split("/")), "utf8"),
+    readFileSync(join(PKG_ROOT, ...STATUSLINE_REL.split("/")), "utf8"));
+  const raw = readFileSync(join(root, "settings.json"), "utf8");
+  assert.ok(settingsHasOurHook(raw, "", [DEFAULT_CLI]));
+  assert.ok(settingsHasOurStatusLine(raw, root));
+  assert.equal(JSON.parse(raw).statusLine.command, statusLineCommandFor(root));
 });
 
 test("install -g 不带 --dir 时写 $HOME/.claude", () => {
@@ -361,6 +435,37 @@ test("status --json 报告已安装文件为 ok 与 settings 挂载", () => {
   assert.deepEqual(payload.files.map((f) => f.path).sort(), expectedRels());
   assert.ok(payload.files.every((f) => f.state === "ok"), JSON.stringify(payload.files));
   assert.equal(payload.settings.hook, true);
+  assert.equal(payload.settings.statusLine, true);
+});
+
+test("已有用户 statusLine：安装告警保留，卸载不动它", () => {
+  const root = tempDir("specrune-claude-sl-conflict-e2e-");
+  mkdirSync(root, { recursive: true });
+  const settingsPath = join(root, "settings.json");
+  const userStatusLine = { type: "command", command: "node my-status.js" };
+  writeFileSync(
+    settingsPath,
+    JSON.stringify({ statusLine: userStatusLine }, null, 2) + "\n",
+    "utf8",
+  );
+
+  const res = installGlobal(["--dir", root]);
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stderr, /已存在其它 statusLine.*保留未覆盖/);
+  let doc = readJson(settingsPath);
+  assert.deepEqual(doc.statusLine, userStatusLine);
+  assert.equal(ourHookCount(doc.hooks, root), 4);
+  assert.ok(existsSync(join(root, ...STATUSLINE_REL.split("/"))), "脚本仍应落盘");
+
+  const again = installGlobal(["--dir", root]);
+  assert.equal(again.status, 0, again.stderr);
+  assert.match(again.stderr, /保留未覆盖/);
+
+  const un = run(["uninstall", "--scope", "global", "--dir", root]);
+  assert.equal(un.status, 0, un.stderr);
+  doc = readJson(settingsPath);
+  assert.deepEqual(doc.statusLine, userStatusLine, "卸载不得触碰用户 statusLine");
+  assert.equal(ourHookCount(doc.hooks, root), 0);
 });
 
 test("project 安装与 uninstall：settings 擦除后用户键保留", () => {
@@ -412,7 +517,7 @@ test("project 安装与 uninstall：settings 擦除后用户键保留", () => {
   assert.ok(!existsSync(statePath), "状态文件未删除");
   // settings.json 仍有用户键，所以 .claude/ 本身会留下；我方目录必须清空。
   assert.ok(existsSync(settingsPath), "有用户键时 settings.json 应保留");
-  for (const dir of ["agents", "commands", "skills"]) {
+  for (const dir of ["agents", "commands", "hooks", "skills"]) {
     assert.ok(!existsSync(join(project, ".claude", dir)), `.claude/${dir}/ 应清理`);
   }
   assert.ok(!existsSync(join(project, ".specrune", ".state")), ".specrune/.state 空目录应被清理");
@@ -420,6 +525,7 @@ test("project 安装与 uninstall：settings 擦除后用户键保留", () => {
   const kept = readJson(settingsPath);
   assert.equal(kept.env[ENV_KEY], undefined);
   assert.equal(kept.env.MY_KEY, "x");
+  assert.equal(kept.statusLine, undefined, "本工具的 statusLine 应被擦除");
   assert.equal(ourHookCount(kept.hooks), 0);
   assert.ok(kept.hooks.Stop, "用户的 Stop hooks 必须保留");
 

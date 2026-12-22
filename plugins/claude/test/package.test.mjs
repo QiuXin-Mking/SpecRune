@@ -18,13 +18,18 @@ test("package.json 暴露正确的包名、入口与 Node 下限", () => {
   // 插件不自带 CLI：共享二进制由机器上的全局 specrune 提供，由安装器补齐。
   assert.equal(pkg.dependencies?.specrune, undefined, "插件包不应声明 specrune 依赖");
   // 共享安装核心随包发布：files 漏掉 lib 时，npm pack 出来的安装器起不来。
-  for (const entry of ["lib", "agents", "commands", "skills", "settings.json"]) {
+  for (const entry of ["lib", "agents", "commands", "hooks", "skills", "settings.json"]) {
     assert.ok(pkg.files.includes(entry), `files 缺 ${entry}`);
   }
 });
 
-test("agents、commands、skills、settings 都在包里", () => {
+test("agents、commands、hooks、skills、settings 都在包里", () => {
   assert.ok(existsSync(join(PKG_ROOT, "src", "install.mjs")));
+
+  const hooks = readdirSync(join(PKG_ROOT, "hooks")).filter((n) => n.endsWith(".py"));
+  assert.deepEqual(hooks.sort(), ["specrune-statusline.py"]);
+  const statusline = readFileSync(join(PKG_ROOT, "hooks", "specrune-statusline.py"), "utf8");
+  assert.match(statusline, /^#!\/usr\/bin\/env python3\n/, "statusline 脚本缺 python3 shebang");
 
   const agents = readdirSync(join(PKG_ROOT, "agents")).filter((n) => n.endsWith(".md"));
   assert.deepEqual(agents.sort(), [

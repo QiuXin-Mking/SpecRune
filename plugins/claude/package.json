@@ -1,7 +1,7 @@
 {
   "name": "specrune-claude",
   "version": "0.1.0",
-  "description": "SpecRune 的 Claude Code 宿主适配与安装器：全局装配 agents、commands、skills，并合并 settings.json 的事件 hook 与 env",
+  "description": "SpecRune 的 Claude Code 宿主适配与安装器：全局装配 agents、commands、hooks、skills，并合并 settings.json 的事件 hook、statusLine 与 env",
   "type": "module",
   "bin": {
     "specrune-claude": "bin/specrune-claude.mjs"
@@ -12,6 +12,7 @@
     "lib",
     "agents",
     "commands",
+    "hooks",
     "skills",
     "settings.json",
     "README.md"

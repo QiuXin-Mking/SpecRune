@@ -1,6 +1,6 @@
 // 通用编排在包内 lib/installer-core.mjs；
-// 这里只保留 Claude Code 的落点、模板、settings.json hooks/env 键级合并与擦除、
-// 旧 hook 路径识别。
+// 这里只保留 Claude Code 的落点、模板、settings.json hooks/statusLine/env 键级
+// 合并与擦除、旧 hook 路径识别。
 import { existsSync, readFileSync, readdirSync, rmSync, unlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -58,6 +58,8 @@ const REQUIRED_CORE_VERSION = 1;
 
 export const AGENTS_REL = "agents";
 export const COMMANDS_REL = "commands";
+export const HOOKS_REL = "hooks";
+export const STATUSLINE_REL = `${HOOKS_REL}/specrune-statusline.py`;
 export const SETTINGS_REL = "settings.json";
 
 // 与 CLI 的 hook-claude 命令逐字一致：它是合并幂等判据，也是卸载
@@ -100,9 +102,10 @@ const USAGE = `specrune-claude — 把 SpecRune 的 Claude Code 适配装进宿�
   --json                   status 以机器可读 JSON 输出
   -h, --help               显示本帮助
 
-settings.json 合并只动本工具的事件 hook 与 env 键：
+settings.json 合并只动本工具的事件 hook、statusLine 与 env 键：
   hooks.SessionStart      startup / clear / compact 各一条 <CLI 绝对路径> hook-claude
   hooks.UserPromptSubmit  一条同上的 hook 命令
+  statusLine              指向 <宿主根>/hooks/specrune-statusline.py（已有其它配置则保留并告警）
   env.CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR = "1"（用户已设则不覆盖）
 本工具不再在宿主目录里放二进制副本：两台以上宿主共用机器上那一份全局 specrune
 CLI，安装时找不到或版本落后就补装（非交互环境改为提示手动安装并失败），hook 一律
@@ -188,7 +191,72 @@ export function templateFiles(bundledBinary = locateBundledBinary(), ctx) {
   return [
     ...listMarkdown(AGENTS_REL, "agents"),
     ...listMarkdown(COMMANDS_REL, "commands"),
+    {
+      rel: STATUSLINE_REL,
+      content: readFileSync(join(PKG_ROOT, ...STATUSLINE_REL.split("/")), "utf8"),
+    },
   ];
+}
+
+// statusLine 的脚本落点是 <宿主根>/hooks/specrune-statusline.py，命令用绝对
+// 路径调用 Python 3（Windows 上解释器名通常是 python）。路径加引号，宿主根可
+// 能在含空格的家目录下。
+export function statusLineCommandFor(root) {
+  const script = join(resolve(root), ...STATUSLINE_REL.split("/"));
+  const python = process.platform === "win32" ? "python" : "python3";
+  return `${python} ${JSON.stringify(script)}`;
+}
+
+// 从 shell 风格命令中拆出参数（支持单双引号）；用来判断 statusLine 是不是
+// 指向本安装器写入的那份脚本。
+function commandTokens(command) {
+  const tokens = [];
+  let current = "";
+  let quote = "";
+  for (const ch of String(command)) {
+    if (quote) {
+      if (ch === quote) quote = "";
+      else current += ch;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (/\s/.test(ch)) {
+      if (current) {
+        tokens.push(current);
+        current = "";
+      }
+    } else {
+      current += ch;
+    }
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+// 只认指向 <宿主根>/hooks/specrune-statusline.py 的命令；也兼容相对宿主的
+// `.claude/hooks/specrune-statusline.py` 形态。用户在别处自装的同名脚本不算。
+export function isOurStatusLineCommand(command, root = "") {
+  if (typeof command !== "string" || !root) return false;
+  const expected = normalizePathForCompare(
+    join(resolve(root), ...STATUSLINE_REL.split("/")),
+  );
+  for (const token of commandTokens(command)) {
+    if (!token) continue;
+    const candidate = isAbsolute(token) ? token : resolve(dirname(resolve(root)), token);
+    if (normalizePathForCompare(candidate) === expected) return true;
+  }
+  return false;
+}
+
+export function settingsHasOurStatusLine(raw, root = "") {
+  const parsed = parseSettingsDoc(raw);
+  if (parsed.error) return false;
+  const statusLine = parsed.doc.statusLine;
+  return (
+    Boolean(statusLine) &&
+    typeof statusLine === "object" &&
+    !Array.isArray(statusLine) &&
+    isOurStatusLineCommand(statusLine.command, root)
+  );
 }
 
 // hookCommandFor 拼出「宿主目录里那份副本」的完整命令。旧版全局安装把二进制
@@ -389,11 +457,13 @@ function ensureMap(doc, key) {
   return created;
 }
 
-// mergeSettings 把本工具的 hook 条目与 env 键并进 settings。
+// mergeSettings 把本工具的 hook 条目、statusLine 与 env 键并进 settings。
 //
 // 用户键一律保留；env 键只在用户未设
-// 时补——用户显式设成别的值是他们的决定。无需改动时逐字节返回原文，避免
-// 安装器把用户自己的格式重排成假差量。
+// 时补——用户显式设成别的值是他们的决定。statusLine 只在没有配置或已有
+// 配置指向本安装器的脚本时写入；已有其它 statusLine 时保留原值并通过
+// warning 告知调用方。无需改动时逐字节返回原文，避免安装器把用户自己的格式
+// 重排成假差量。
 export function mergeSettings(raw, root = "", command = "", ownedExecutables = []) {
   const parsed = parseSettingsDoc(raw);
   if (parsed.error) return { error: parsed.error };
@@ -428,13 +498,39 @@ export function mergeSettings(raw, root = "", command = "", ownedExecutables = [
     changed = true;
   }
 
-  if (!changed) return { content: raw, changed: false };
-  return { content: JSON.stringify(doc, null, 2) + "\n", changed: true };
+  let warning = "";
+  if (root) {
+    const statusLineCommand = statusLineCommandFor(root);
+    const existing = doc.statusLine;
+    if (existing === undefined || existing === null) {
+      doc.statusLine = { type: "command", command: statusLineCommand };
+      changed = true;
+    } else if (typeof existing === "object" && !Array.isArray(existing)) {
+      if (isOurStatusLineCommand(existing.command, root)) {
+        if (existing.command !== statusLineCommand || existing.type !== "command") {
+          existing.command = statusLineCommand;
+          existing.type = "command";
+          changed = true;
+        }
+      } else {
+        const current =
+          typeof existing.command === "string" && existing.command.trim()
+            ? `（${existing.command}）`
+            : "";
+        warning = `已存在其它 statusLine${current}，保留未覆盖；卸载也不会触碰它`;
+      }
+    } else {
+      warning = "已存在其它 statusLine 配置，保留未覆盖；卸载也不会触碰它";
+    }
+  }
+
+  if (!changed) return { content: raw, changed: false, warning };
+  return { content: JSON.stringify(doc, null, 2) + "\n", changed: true, warning };
 }
 
-// scrubSettings 只摘本工具的事件 hook 条目与 env 键，其它键原样保留。
-// 分组里只剩我们的条目时删分组、事件
-// 数组空了删事件键、hooks 对象空了删 hooks 键；env 键只在值仍是 "1" 时擦，
+// scrubSettings 只摘本工具的事件 hook 条目、statusLine 与 env 键，其它键原样
+// 保留。分组里只剩我们的条目时删分组、事件数组空了删事件键、hooks 对象空了
+// 删 hooks 键；statusLine 只删指向本安装器脚本的；env 键只在值仍是 "1" 时擦，
 // 用户改过的值是他们的决定。
 export function scrubSettings(raw, root = "", ownedExecutables = []) {
   const parsed = parseSettingsDoc(raw);
@@ -473,6 +569,17 @@ export function scrubSettings(raw, root = "", ownedExecutables = []) {
       delete doc.hooks;
       changed = true;
     }
+  }
+
+  if (
+    root &&
+    doc.statusLine &&
+    typeof doc.statusLine === "object" &&
+    !Array.isArray(doc.statusLine) &&
+    isOurStatusLineCommand(doc.statusLine.command, root)
+  ) {
+    delete doc.statusLine;
+    changed = true;
   }
 
   const env = doc.env;
@@ -616,13 +723,16 @@ function mergeOwnedConfig(targets, templates, opts, ctx) {
   let content = null;
   if (settingsRaw === null || settingsRaw.trim() === "") {
     action = "created";
-    content = defaultSettings(info.command);
+    const base = defaultSettings(info.command);
+    const merged = mergeSettings(base, targets.root, info.command, ownedPaths);
+    content = merged.error ? base : merged.changed ? merged.content : base;
   } else {
     const merged = mergeSettings(settingsRaw, targets.root, info.command, ownedPaths);
+    if (merged.warning) ctx.warn(`${SETTINGS_REL}: ${merged.warning}。`);
     if (merged.error) {
       ctx.warn(
         `${SETTINGS_REL}: ${merged.error}，已保留原文件未改动；请手工把 ` +
-          `"${info.command}" 加进 hooks，并补上 ${ENV_KEY}。`,
+          `"${info.command}" 加进 hooks，补上 ${ENV_KEY}，并配置 statusLine。`,
       );
       action = "skipped";
     } else if (merged.changed) {
@@ -649,7 +759,8 @@ function scrubOwnedConfig(targets, state, opts, ctx) {
   const scrubbed = scrubSettings(settingsRaw, targets.root, ownedPaths);
   if (scrubbed.error) {
     ctx.warn(
-      `${SETTINGS_REL}: ${scrubbed.error}，未改动；请手工移除本工具的 hook 条目与 env 键。`,
+      `${SETTINGS_REL}: ${scrubbed.error}，未改动；请手工移除本工具的 hook 条目、` +
+        `statusLine 与 env 键。`,
     );
     return { label: "settings", action: "skipped", path: settingsAbs };
   }
@@ -780,6 +891,7 @@ function statusPayload(targets, state, ctx, payload) {
     present: settingsRaw !== null,
     hook: settingsRaw !== null && settingsHasOurHook(settingsRaw, targets.root, ownedPaths),
     command: settingsCommand,
+    statusLine: settingsRaw !== null && settingsHasOurStatusLine(settingsRaw, targets.root),
   };
 
   return {
@@ -835,7 +947,11 @@ function statusSummary(payload, targets, ctx) {
     const label = { ok: "正常", modified: "已修改", missing: "缺失" }[file.state] || file.state;
     lines.push(`  ${file.path}: ${label}`);
   }
-  lines.push(`  ${SETTINGS_REL}: ${settingsLabel.hook ? "已挂载" : "未挂载"}`);
+  lines.push(
+    `  ${SETTINGS_REL}: ${settingsLabel.hook ? "已挂载" : "未挂载"}（statusLine: ${
+      settingsLabel.statusLine ? "已挂载" : "未挂载"
+    }）`,
+  );
   return lines.join("\n") + "\n";
 }
 
