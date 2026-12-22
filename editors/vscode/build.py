@@ -46,5 +46,5 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('[Content_Types].xml', content_types)
     for name in ('package.json', 'extension.js', 'README.md', 'status.py'):
         z.write(src / name, 'extension/' + name)
-    z.write(src.parent / "codex/examples/specrune-statusline.py", "extension/specrune-statusline.py")
+    z.write(src.parents[1] / "plugins/codex/examples/specrune-statusline.py", "extension/specrune-statusline.py")
 print(out)

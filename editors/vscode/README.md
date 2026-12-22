@@ -5,7 +5,7 @@
 在 SpecRune 源码仓库根目录运行以下命令。构建脚本使用 Python 标准库，自动打包 Codex 示例中的状态读取脚本。
 
 ```bash
-python3 plugins/vscode/build.py specrune-statusbar.vsix
+python3 editors/vscode/build.py specrune-statusbar.vsix
 code --install-extension ./specrune-statusbar.vsix
 ```
 
@@ -15,4 +15,4 @@ code --install-extension ./specrune-statusbar.vsix
 
 扩展只统计项目目录内登记的工作树。周用量来自本机 `CODEX_HOME`（默认 `~/.codex`）下的会话日志。底栏和悬浮提示显示用量和重置倒计时，例如「团队周 32% (3d 16h)」。没有有效样本时显示「团队周待更新」。任务归档后可点击底栏重新选择。
 
-在仓库根目录运行 `bash plugins/vscode/test.sh` 可构建并解包 VSIX，使用 Node.js 模拟 VS Code 接口，在临时 Git 仓库中验证任务选择、状态恢复和刷新。
+在仓库根目录运行 `bash editors/vscode/test.sh` 可构建并解包 VSIX，使用 Node.js 模拟 VS Code 接口，在临时 Git 仓库中验证任务选择、状态恢复和刷新。
