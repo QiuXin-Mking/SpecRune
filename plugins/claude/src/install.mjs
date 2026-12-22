@@ -203,8 +203,9 @@ export function templateFiles(bundledBinary = locateBundledBinary(), ctx) {
 // 能在含空格的家目录下。
 export function statusLineCommandFor(root) {
   const script = join(resolve(root), ...STATUSLINE_REL.split("/"));
-  const python = process.platform === "win32" ? "python" : "python3";
-  return `${python} ${JSON.stringify(script)}`;
+  if (process.platform === "win32") return 'python "' + script + '"';
+  // POSIX 双引号内仍会展开变量和命令。用单引号保护整个路径。
+  return "python3 '" + script.replaceAll("'", "'\"'\"'") + "'";
 }
 
 // 只认安装器生成的完整配置，保留用户的包装命令、额外参数和自定义字段。

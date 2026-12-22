@@ -1249,3 +1249,12 @@ test("statusLine 冲突告警不显示用户命令或参数", () => {
   assert.match(warning, /保留未覆盖/);
   assert.doesNotMatch(warning, /wrapper|fake-demo/);
 });
+
+test("POSIX 状态栏命令保留路径内的空格、引号和变量字符", { skip: process.platform === "win32" }, () => {
+  const root = join(tempDir("specrune-path-"), "user's $HOME");
+  const result = spawnSync("sh", ["-c", 'set -- ' + statusLineCommandFor(root) + '; printf "%s" "$2"'], {
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, join(root, "hooks", "specrune-statusline.py"));
+});

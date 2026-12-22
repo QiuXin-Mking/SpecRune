@@ -93,7 +93,7 @@ npx specrune-claude install --developer "你的名字"
   },
   "statusLine": {
     "type": "command",
-    "command": "python3 \"/home/user/.claude/hooks/specrune-statusline.py\""
+    "command": "python3 '/home/user/.claude/hooks/specrune-statusline.py'"
   }
 }
 ```
