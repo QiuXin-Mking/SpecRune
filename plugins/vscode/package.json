@@ -1,0 +1,13 @@
+{
+  "name":"specrune-statusbar",
+  "publisher":"specrune",
+  "displayName":"SpecRune Status Bar",
+  "description":"在 VS Code 底栏显示本地 SpecRune 任务、工作树变更与 Codex 周用量。",
+  "version":"0.1.0",
+  "engines":{"vscode":"^1.85.0"},
+  "main":"./extension.js",
+  "extensionKind":["workspace"],
+  "capabilities":{"untrustedWorkspaces":{"supported":false}},
+  "activationEvents":["onStartupFinished"],
+  "contributes":{"commands":[{"command":"specruneStatus.select","title":"SpecRune: 选择状态栏任务"}]}
+}
