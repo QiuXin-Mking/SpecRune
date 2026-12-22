@@ -1224,3 +1224,28 @@ test("经 npx 运行成功后不落 npm 全局，stderr 末尾提示事后经 np
   assert.doesNotMatch(result.stderr, /npm i -g/, "经 npx 运行不再把自己落成 npm 全局");
   assert.equal(result.stderr.trimEnd().split("\n").pop(), "安装器经 npx 取用，未装进 npm 全局；之后：npx specrune-claude status | uninstall");
 });
+
+test("statusLine 自定义包装器、参数和扩展字段在安装卸载后保留", () => {
+  const root = tempDir("specrune-claude-sl-wrapper-");
+  const command = statusLineCommandFor(root);
+  for (const statusLine of [
+    { type: "command", command: "my-wrapper .claude/hooks/specrune-statusline.py --custom" },
+    { type: "command", command: command + " --custom" },
+    { type: "command", command, padding: 2 },
+  ]) {
+    const raw = JSON.stringify({ statusLine });
+    const merged = mergeSettings(raw, root);
+    assert.deepEqual(JSON.parse(merged.content).statusLine, statusLine);
+    assert.match(merged.warning, /保留未覆盖/);
+    assert.equal(scrubSettings(raw, root).content, raw);
+    assert.equal(settingsHasOurStatusLine(raw, root), false);
+  }
+});
+
+test("statusLine 冲突告警不显示用户命令或参数", () => {
+  const root = tempDir("specrune-claude-sl-warning-");
+  const raw = JSON.stringify({ statusLine: { type: "command", command: "wrapper --token=fake-demo" } });
+  const { warning } = mergeSettings(raw, root);
+  assert.match(warning, /保留未覆盖/);
+  assert.doesNotMatch(warning, /wrapper|fake-demo/);
+});

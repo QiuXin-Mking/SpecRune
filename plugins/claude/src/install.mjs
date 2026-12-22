@@ -207,56 +207,19 @@ export function statusLineCommandFor(root) {
   return `${python} ${JSON.stringify(script)}`;
 }
 
-// 从 shell 风格命令中拆出参数（支持单双引号）；用来判断 statusLine 是不是
-// 指向本安装器写入的那份脚本。
-function commandTokens(command) {
-  const tokens = [];
-  let current = "";
-  let quote = "";
-  for (const ch of String(command)) {
-    if (quote) {
-      if (ch === quote) quote = "";
-      else current += ch;
-    } else if (ch === '"' || ch === "'") {
-      quote = ch;
-    } else if (/\s/.test(ch)) {
-      if (current) {
-        tokens.push(current);
-        current = "";
-      }
-    } else {
-      current += ch;
-    }
-  }
-  if (current) tokens.push(current);
-  return tokens;
+// 只认安装器生成的完整配置，保留用户的包装命令、额外参数和自定义字段。
+export function isOurStatusLineCommand(command, root = "") {
+  return Boolean(root) && command === statusLineCommandFor(root);
 }
 
-// 只认指向 <宿主根>/hooks/specrune-statusline.py 的命令；也兼容相对宿主的
-// `.claude/hooks/specrune-statusline.py` 形态。用户在别处自装的同名脚本不算。
-export function isOurStatusLineCommand(command, root = "") {
-  if (typeof command !== "string" || !root) return false;
-  const expected = normalizePathForCompare(
-    join(resolve(root), ...STATUSLINE_REL.split("/")),
-  );
-  for (const token of commandTokens(command)) {
-    if (!token) continue;
-    const candidate = isAbsolute(token) ? token : resolve(dirname(resolve(root)), token);
-    if (normalizePathForCompare(candidate) === expected) return true;
-  }
-  return false;
+function isOurStatusLine(value, root) {
+  return Boolean(value) && value.type === "command" &&
+    Object.keys(value).length === 2 && isOurStatusLineCommand(value.command, root);
 }
 
 export function settingsHasOurStatusLine(raw, root = "") {
   const parsed = parseSettingsDoc(raw);
-  if (parsed.error) return false;
-  const statusLine = parsed.doc.statusLine;
-  return (
-    Boolean(statusLine) &&
-    typeof statusLine === "object" &&
-    !Array.isArray(statusLine) &&
-    isOurStatusLineCommand(statusLine.command, root)
-  );
+  return !parsed.error && isOurStatusLine(parsed.doc.statusLine, root);
 }
 
 // hookCommandFor 拼出「宿主目录里那份副本」的完整命令。旧版全局安装把二进制
@@ -505,21 +468,7 @@ export function mergeSettings(raw, root = "", command = "", ownedExecutables = [
     if (existing === undefined || existing === null) {
       doc.statusLine = { type: "command", command: statusLineCommand };
       changed = true;
-    } else if (typeof existing === "object" && !Array.isArray(existing)) {
-      if (isOurStatusLineCommand(existing.command, root)) {
-        if (existing.command !== statusLineCommand || existing.type !== "command") {
-          existing.command = statusLineCommand;
-          existing.type = "command";
-          changed = true;
-        }
-      } else {
-        const current =
-          typeof existing.command === "string" && existing.command.trim()
-            ? `（${existing.command}）`
-            : "";
-        warning = `已存在其它 statusLine${current}，保留未覆盖；卸载也不会触碰它`;
-      }
-    } else {
+    } else if (!isOurStatusLine(existing, root)) {
       warning = "已存在其它 statusLine 配置，保留未覆盖；卸载也不会触碰它";
     }
   }
@@ -571,13 +520,7 @@ export function scrubSettings(raw, root = "", ownedExecutables = []) {
     }
   }
 
-  if (
-    root &&
-    doc.statusLine &&
-    typeof doc.statusLine === "object" &&
-    !Array.isArray(doc.statusLine) &&
-    isOurStatusLineCommand(doc.statusLine.command, root)
-  ) {
+  if (isOurStatusLine(doc.statusLine, root)) {
     delete doc.statusLine;
     changed = true;
   }
