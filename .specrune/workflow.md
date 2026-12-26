@@ -145,8 +145,8 @@ need, then activate the task.
 ```
 [workflow-state:planning]
 Phase 1 — Plan. Active task: {task}
-Steps 1.1-1.4: specrune-brainstorm writes prd.md (design.md for real decisions), curates implement.jsonl / check.jsonl, then specrune task start activates.
-No implementation code. Step text: specrune context --mode phase --step N.N
+System test: references/system-test.md. Steps 1.1-1.4: specrune-brainstorm writes prd.md (design.md for real decisions), curates implement.jsonl / check.jsonl, specrune task start.
+No implementation code. specrune context --mode phase --step N.N
 [/workflow-state:planning]
 ```
 
@@ -154,8 +154,8 @@ No implementation code. Step text: specrune context --mode phase --step N.N
 ```
 [workflow-state:planning-inline]
 Phase 1 — Plan (inline mode). Active task: {task}
-Steps 1.1-1.4: specrune-brainstorm fills prd.md (design.md when needed) and curates manifests; specrune task start activates. Inline reads spec files directly; no implementation code.
-Step text: specrune context --mode phase --step N.N
+System test: references/system-test.md. Steps 1.1-1.4: specrune-brainstorm fills prd.md (design.md when needed) and curates manifests; specrune task start. Inline reads spec files directly; no implementation code.
+specrune context --mode phase --step N.N
 [/workflow-state:planning-inline]
 ```
 
@@ -167,9 +167,9 @@ Implement against the specs and the plan, then check the result against both.
 ```
 [workflow-state:in_progress]
 Phase 2 — Execute. Active task: {task}
-Steps 2.1-2.3: specrune-before-dev; dispatch specrune-implement; fresh specrune-check writes review.md; fix and repeat.
-Green: no new blocker/major, every old finding closed; then specrune task finish (Phase 3).
-Step text: specrune context --mode phase --step N.N
+If required: parallel (references/system-test.md). Steps 2.1-2.3: specrune-before-dev; dispatch specrune-implement; fresh specrune-check writes review.md; fix and repeat.
+Green: no new blocker/major, all closed; if required, get human acceptance before specrune task finish (Phase 3).
+specrune context --mode phase --step N.N
 [/workflow-state:in_progress]
 ```
 
@@ -177,8 +177,8 @@ Step text: specrune context --mode phase --step N.N
 ```
 [workflow-state:in_progress-inline]
 Phase 2 — Execute (inline mode). Active task: {task}
-Steps 2.1-2.3 yourself in this session, no sub-agents: specrune-before-dev; implement, then fresh review against check.jsonl writes review.md; fix and repeat.
-Green: no new blocker/major, every old finding closed; then specrune task finish. Step text: specrune context --mode phase --step N.N
+If required: serial (references/system-test.md). Steps 2.1-2.3 here, no sub-agents: specrune-before-dev; implement, fresh check.jsonl review to review.md; fix, repeat.
+Green: no new blocker/major, all closed; if required, get human acceptance before specrune task finish. specrune context --mode phase --step N.N
 [/workflow-state:in_progress-inline]
 ```
 
@@ -186,9 +186,9 @@ Green: no new blocker/major, every old finding closed; then specrune task finish
 ```
 [workflow-state:in_progress-implement-inline]
 Phase 2 — Execute (implement inline). Active task: {task}
-Step 2.1: specrune-before-dev; implement in this session; keep implement.jsonl curated.
-Step 2.2: dispatch a fresh specrune-check; review.md. Step 2.3 fix open findings yourself; repeat until green (no new blocker/major, all closed), then specrune task finish.
-Step text: specrune context --mode phase --step N.N
+If required: parallel (references/system-test.md). Step 2.1: specrune-before-dev; implement in this session; curate implement.jsonl.
+Step 2.2: dispatch a fresh specrune-check; review.md. Step 2.3 fix open findings yourself until green (no new blocker/major, all closed); if required, get human acceptance before specrune task finish.
+specrune context --mode phase --step N.N
 [/workflow-state:in_progress-implement-inline]
 ```
 
@@ -196,9 +196,9 @@ Step text: specrune context --mode phase --step N.N
 ```
 [workflow-state:in_progress-check-inline]
 Phase 2 — Execute (check inline). Active task: {task}
-Step 2.1: specrune-before-dev; dispatch specrune-implement; keep implement.jsonl curated.
-Step 2.2: run a fresh check pass yourself against check.jsonl; write review.md. Step 2.3 fix and repeat; green = no new blocker/major, all findings closed; then specrune task finish.
-Step text: specrune context --mode phase --step N.N
+If required: parallel (references/system-test.md). Step 2.1: specrune-before-dev; dispatch specrune-implement; curate implement.jsonl.
+Step 2.2: fresh check yourself via check.jsonl; review.md. Step 2.3 fix until green (no new blocker/major, all closed); if required, get human acceptance before specrune task finish.
+specrune context --mode phase --step N.N
 [/workflow-state:in_progress-check-inline]
 ```
 
@@ -213,7 +213,8 @@ archive — all on the task branch, before it merges. Merging is the human's cal
 Phase 3 — Finish. Active task: {task}
 Step 3.2 Spec update: specrune-update-spec; Read the target spec before editing; skip typo-level changes; promote only cross-task, long-lived, verifiable rules, otherwise prompt.
 Steps 3.3-3.4: commit code+specs, push branch, open PR; verify acceptance criteria; specrune task finish; specrune session record; specrune task archive <task>; push.
-Never merge or push base. Step text: specrune context --mode phase --step N.N
+Never merge or push base. specrune context --mode phase --step N.N
+Check human acceptance if required (references/system-test.md).
 [/workflow-state:completed]
 
 [workflow-state:canceled]
@@ -280,6 +281,11 @@ identity is available, creating a task also points the breadcrumb at
 it. Do not check for a bound task to find out whether you are in Phase 1.
 
 #### 1.1 Requirement exploration `[required · repeatable]`
+
+Read planning in references/system-test.md under the specrune-before-dev skill.
+Record "System test: required" or "System test: skipped" in prd.md with the
+reason. For observable behavior, identify acceptance IDs, the target and
+authorized actions. Documentation-only changes can skip system testing.
 
 Read the request against the codebase before writing requirements. The goal is
 to find the parts of the request that are underspecified — those are where the
@@ -367,6 +373,18 @@ task is activated. Anything short of that means Phase 2 starts by guessing.
 ## Phase 2: Execute
 
 #### 2.1 Implement `[required · repeatable]`
+
+For required system tests, the main session starts an independent test worker
+in parallel with development. Read author in references/system-test.md under
+specrune-before-dev. Give the worker the task path, those instructions and
+requirements only, without implementation context. Have it challenge the
+requirements and save system-test-cases.md before writing scripts (Playwright
+for browser scenarios). In full inline mode or without an isolated worker,
+disclose the limitation and write cases first in this session, serially.
+On resume, check existing work before dispatching. Include finished scripts in
+the final code review. After a green review, follow Execute and Review in the
+same reference before specrune task finish. If the target needs a build or
+commit first, prepare it within project permissions and keep the task open.
 
 Dispatch the implement sub-agent with the task's prompt. It receives the curated
 manifests plus `prd.md`, `design.md` and `implement.md`.
@@ -459,6 +477,14 @@ No remote or no PR flow (local single-author repo)? Skip the push/PR half and ke
 the commit on the task branch.
 
 #### 3.4 Record and archive on the branch
+
+For required system tests, verify the existing human decision for this version.
+Reuse current evidence without requesting a second review. If missing or stale,
+follow Execute and Review in references/system-test.md under specrune-before-dev.
+Run only authorized tests against the target version.
+Record results, blockers and retests in system-test-report.md. Send fixes back
+through development and fresh review. Present cases, scripts and evidence
+together. Stop before archive until human acceptance is recorded for this version.
 
 Verify every acceptance criterion in `prd.md` before archiving. Then, on the task
 branch and **before the PR merges**:

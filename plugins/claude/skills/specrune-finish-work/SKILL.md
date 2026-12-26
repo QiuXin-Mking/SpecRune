@@ -6,11 +6,7 @@ description: Record the session, then archive the finished task. Use only AFTER 
 
 > **Project gate**: stop if the repository root lacks `.specrune/` or contains `.specrune-disabled`; do not run any step of this skill.
 
-Wrap up the session: verify the tree, record the session, archive finished
-task(s). Spec updates are not done here — load `specrune-update-spec` for those.
-Code commits are NOT done here — they belong to the workflow's commit step and
-must already be in history. That step is named, not numbered: numbers differ per
-workflow template and a stale one points at the wrong step with no error.
+Run after code commits. Use `specrune-update-spec` for specs.
 
 ## Step 1: Survey current state
 
@@ -19,10 +15,11 @@ specrune context --mode record
 git status --porcelain
 ```
 
-Record mode lists active tasks, dirty paths, and recent commits (hashes Step 3
-needs). If it surfaces other completed tasks, ask once — "These N tasks look
-done — archive them too this round? [y/N]", default no. The bound task is
-archived regardless.
+Ask once about other completed tasks (default no). Check each confirmed task
+and the bound task separately. Where applicable, verify PRD decisions.
+`System test: required` needs explicit human acceptance of version, scope and
+exceptions in `system-test-report.md`. Skips need reasons. Leave unresolved
+tasks open and stop for a pending bound task.
 
 ## Step 2: Classify dirty paths
 
@@ -59,14 +56,9 @@ specrune session record --title "Session title" \
   --next-step "What the next session should pick up first"
 ```
 
-**Record before archiving.** The record's `task:` field resolves from the
-active-task pointer, and `task archive` clears session pointers aimed at the
-task it moves — archiving first leaves the field empty and still exits 0. Pass
-work commits from Step 1, not archive commits.
-
-`--next-step` is for a session with no memory of this one: name the concrete next
-action, not a topic. Repeat the flag for several items; the first is surfaced.
-Older records without Next Steps are normal — do not backfill.
+**Record before archiving.** Archive clears the active task pointer needed
+for attribution. Use Step 1 work hashes. Repeat `--next-step` for concrete
+actions, most important first. Do not backfill old records.
 
 ## Step 4: Finish and archive
 
@@ -75,10 +67,9 @@ specrune task finish
 specrune task archive <task>
 ```
 
-At minimum the bound task, plus extras confirmed in Step 1. Archive moves the
-directory to `.specrune/tasks/archive/<YYYY-MM>/`, clears session pointers, and
-commits. It marks the task `completed` — except `canceled`, which keeps its
-status and empty completion date. Skip when there is no task.
+Archive only eligible tasks from Step 1. Archive moves to
+`.specrune/tasks/archive/<YYYY-MM>/`, clears session pointers and commits.
+Canceled tasks retain status and empty completion date. Skip if unbound.
 
 ## Where the wrap-up commits go
 

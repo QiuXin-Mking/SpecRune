@@ -17,6 +17,41 @@ package specrune
 
 const NativeWorkflowID = "native"
 
+// Both workflows use the same skill reference, relative to the installed
+// specrune-before-dev skill. Step numbers remain specific to each template.
+const (
+	systemTestFinishHint   = "if required, get human acceptance before specrune task finish"
+	systemTestPlanHint     = "System test: references/system-test.md."
+	systemTestParallelHint = "If required: parallel (references/system-test.md)."
+	systemTestInlineHint   = "If required: serial (references/system-test.md)."
+	systemTestReviewHint   = "Check human acceptance if required (references/system-test.md)."
+
+	systemTestPlan = `Read planning in references/system-test.md under the specrune-before-dev skill.
+Record "System test: required" or "System test: skipped" in prd.md with the
+reason. For observable behavior, identify acceptance IDs, the target and
+authorized actions. Documentation-only changes can skip system testing.`
+
+	systemTestAuthor = `For required system tests, the main session starts an independent test worker
+in parallel with development. Read author in references/system-test.md under
+specrune-before-dev. Give the worker the task path, those instructions and
+requirements only, without implementation context. Have it challenge the
+requirements and save system-test-cases.md before writing scripts (Playwright
+for browser scenarios). In full inline mode or without an isolated worker,
+disclose the limitation and write cases first in this session, serially.
+On resume, check existing work before dispatching. Include finished scripts in
+the final code review. After a green review, follow Execute and Review in the
+same reference before specrune task finish. If the target needs a build or
+commit first, prepare it within project permissions and keep the task open.`
+
+	systemTestReview = `For required system tests, verify the existing human decision for this version.
+Reuse current evidence without requesting a second review. If missing or stale,
+follow Execute and Review in references/system-test.md under specrune-before-dev.
+Run only authorized tests against the target version.
+Record results, blockers and retests in system-test-report.md. Send fixes back
+through development and fresh review. Present cases, scripts and evidence
+together. Stop before archive until human acceptance is recorded for this version.`
+)
+
 // WorkflowTemplate 是 workflow.md 的一个可切换模板。
 type WorkflowTemplate struct {
 	// ID 是 --template 接受的标识符（native / tdd / ...）。
@@ -149,8 +184,8 @@ Understand the request, write it down, gather context, then activate the task.
 ~~~ Per-turn breadcrumb: Phase 1 (status='planning')
 [workflow-state:planning]
 Phase 1 — Plan. Active task: {task}
-Steps 1.1-1.3: specrune-brainstorm writes prd.md with a proving test (Phase 2 is test-first), curates implement.jsonl / check.jsonl, specrune task start.
-No implementation code. Step text: specrune context --mode phase --step N.N
+` + systemTestPlanHint + ` Steps 1.1-1.3: specrune-brainstorm writes prd.md with a proving test (Phase 2 is test-first), curates implement.jsonl / check.jsonl, specrune task start.
+No implementation code. specrune context --mode phase --step N.N
 [/workflow-state:planning]
 ~~~
 
@@ -161,27 +196,27 @@ Write the test that expresses the requirement, watch it fail, then implement.
 ~~~ Per-turn breadcrumb: Phase 2 (status='in_progress')
 [workflow-state:in_progress]
 Phase 2 — Execute (TDD). Active task: {task}
-Steps 2.1-2.3: specrune-before-dev; red, green, refactor.
+` + systemTestParallelHint + ` Steps 2.1-2.3: specrune-before-dev; red, green, refactor.
 Step 2.4 dispatch specrune-check — fresh; findings go to review.md. Step 2.5 fix open findings, then repeat 2.4-2.5.
-Green: no new blocker/major, every old finding closed; then specrune task finish. Step text: specrune context --mode phase --step N.N
+Green: no new blocker/major, all closed; ` + systemTestFinishHint + `. specrune context --mode phase --step N.N
 [/workflow-state:in_progress]
 ~~~
 
 ~~~ Per-turn breadcrumb: Phase 2 (status='in_progress', dispatch.mode=inline)
 [workflow-state:in_progress-inline]
 Phase 2 — Execute (TDD, inline mode). Active task: {task}
-Steps 2.1-2.3 in this session: specrune-before-dev; red, green, refactor.
+` + systemTestInlineHint + ` Steps 2.1-2.3 in this session: specrune-before-dev; red, green, refactor.
 Step 2.4 own fresh check against check.jsonl writes review.md; no specrune-check sub-agent. Step 2.5 fix open findings; repeat 2.4-2.5.
-Green: no new blocker/major, every old finding closed; then specrune task finish. Step text: specrune context --mode phase --step N.N
+Green: no new blocker/major, all closed; ` + systemTestFinishHint + `. specrune context --mode phase --step N.N
 [/workflow-state:in_progress-inline]
 ~~~
 
 ~~~ Per-turn breadcrumb: Phase 2 (status='in_progress', dispatch.check=inline)
 [workflow-state:in_progress-check-inline]
 Phase 2 — Execute (TDD, check inline). Active task: {task}
-Steps 2.1-2.3 in this session: specrune-before-dev; red, green, refactor.
+` + systemTestParallelHint + ` Steps 2.1-2.3 in this session: specrune-before-dev; red, green, refactor.
 Step 2.4 own fresh check against check.jsonl writes review.md; no specrune-check sub-agent. Step 2.5 dispatch specrune-implement to fix; repeat 2.4-2.5.
-Green: no new blocker/major, every old finding closed; then specrune task finish. Step text: specrune context --mode phase --step N.N
+Green: no new blocker/major, all closed; ` + systemTestFinishHint + `. specrune context --mode phase --step N.N
 [/workflow-state:in_progress-check-inline]
 ~~~
 
@@ -196,7 +231,8 @@ human's call.
 Phase 3 — Finish. Active task: {task}
 Step 3.1 Spec update: specrune-update-spec; Read the target spec before editing, skip typo-level changes; promote only cross-task, long-lived, verifiable rules, otherwise prompt.
 Steps 3.2-3.3: commit code+specs, push branch, open PR; every criterion backed by a passing test; specrune task finish; specrune session record; specrune task archive <task>; push. Never merge or push base.
-Step text: specrune context --mode phase --step N.N
+specrune context --mode phase --step N.N
+` + systemTestReviewHint + `
 [/workflow-state:completed]
 
 [workflow-state:canceled]
@@ -228,6 +264,8 @@ session identity is available; run from a bare shell (no session identity) or wi
 
 #### 1.1 Requirement exploration [required · repeatable]
 
+` + systemTestPlan + `
+
 Before writing requirements, answer the decomposition question: does this finish
 in one task? Over 5 checkboxes under "## 验收标准" or over 3 items under
 "## 交付物" means split it. Related slices become children of a parent
@@ -254,6 +292,8 @@ draft: show the slug, the goal and the acceptance criteria, wait for a yes.
 ## Phase 2: Execute (TDD)
 
 #### 2.1 Red — write the failing test [required · repeatable]
+
+` + systemTestAuthor + `
 
 Write the test that expresses the next requirement. It must fail for the reason
 you expect, not because of a typo. A test that passes immediately proves nothing.
@@ -319,6 +359,8 @@ base branch yourself, and never push to base. No remote or no PR flow? Skip the
 push/PR half and keep the commit on the task branch.
 
 #### 3.3 Record and archive on the branch
+
+` + systemTestReview + `
 
 Verify every acceptance criterion in prd.md is backed by a passing test, then on
 the task branch and **before the PR merges**:

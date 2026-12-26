@@ -33,8 +33,8 @@ what "done" means.
 - The bound task must be `in_progress`:
   - no task bound → ask for `specrune task create` / `task start`; stop;
   - `planning` → ask for `specrune task start`; planning is not finished; stop;
-  - `completed` → archive it (`specrune task archive <task>`); it is past the
-    finish gate already. Then stop.
+  - `completed` → check the system test decision under Before archiving,
+    then archive it (`specrune task archive <task>`) only if eligible. Then stop.
 - **`task start` can refuse**, and the status will still read `planning` afterwards.
   Three gates, in this order: no `decompose_reason` (required even under the
   threshold), an empty implement/check manifest, and a `design.md` without a
@@ -156,6 +156,9 @@ Done only when all three hold:
 2. `specrune task finish` succeeds;
 3. the task directory is archived under .specrune/tasks/archive/<YYYY-MM>/.
 
+For System test: required, follow the project workflow and obtain explicit
+human acceptance of the tested version before finishing or archiving. If
+pending, present the evidence and follow Stopping. Never self-approve.
 Pushing a branch or opening a PR is not part of the bar.
 Never run `specrune task finish` while review.md still lists a non-terminal
 blocker or major finding.
@@ -319,6 +322,11 @@ alone does not say which one is outstanding, read the step bodies.
 
 ## Before archiving
 
+For `System test: required` in `prd.md`, verify explicit human acceptance
+of this scope and version in `system-test-report.md` before session record,
+finish or archive. If pending, present the cases, scripts and results together
+and follow Stopping. Unattended execution does not confer approval.
+
 In order — archive is last, and nothing after it can be undone:
 
 1. **Complex task → all four artifacts present and non-empty.** A task is
@@ -411,8 +419,8 @@ later `turn/start`, and `/goal clear` is a command that runs outside a turn, so
 even clearing the goal leaves it spinning over work that stopped hours ago. The
 UI has no "aborted" state to put it in.
 
-**Completion is judged only by `prd.md`'s acceptance criteria and the
-`review.md` ledger. A todo card is not evidence of anything** — it exists so the
+**Check `prd.md`'s acceptance criteria, the `review.md` ledger and any
+required system test acceptance. A todo card is not evidence of anything** — it exists so the
 user can see progress. In the composer the Todo and Goal cards are two siblings
 reading two separate projections; both appearing at once means the round called
 `todo_write`, not that the goal drives todos.

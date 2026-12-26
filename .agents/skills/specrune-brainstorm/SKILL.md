@@ -20,10 +20,8 @@ description: Turn a request into requirements and planning artifacts. Use when r
 
 ## Evidence rule (non-negotiable)
 
-If the repository can answer it — code, tests, configs, docs, specs, task
-history, past sessions — explore instead of asking. Ask only for product intent,
-preference, scope, risk tolerance, or decisions inspection leaves ambiguous.
-Existing patterns are evidence, not decisions.
+Inspect repository evidence first. Ask only about unresolved user decisions.
+Patterns alone cannot settle intent.
 
 ## Preconditions
 
@@ -74,6 +72,8 @@ rules.
 5. If a user-owned decision remains, ask one highest-value question with your
    recommendation and the trade-off, then stop; no implementation this turn.
 6. After each answer, update `prd.md`, recompute the inventory, repeat from 4.
+   If applicable, follow the system-test.md reference of specrune-before-dev (Planning)
+   before approval.
 7. With no decision left, create or update `design.md` / `implement.md` for
    complex tasks.
 8. Run the convergence gates, present the summary, and stop. Only explicit
