@@ -149,6 +149,7 @@ max_journal_lines: 2000
 #
 # dispatch:
 #   mode: auto          # auto | inline
+#   profile: default    # default | group-1 (parallel research guidance, inherits host model)
 #   research: auto      # auto | inline | subagent
 #   implement: auto
 #   check: auto

@@ -112,6 +112,23 @@ func (c *Config) DispatchMode() string {
 	}
 }
 
+// researchProfile 只接受已实现的策略。第二个返回值供 doctor 区分缺省与错配。
+func (c *Config) researchProfile() (string, bool) {
+	if c == nil {
+		return "default", true
+	}
+	raw, ok := c.lookup("dispatch", "profile")
+	if !ok {
+		return "default", true
+	}
+	switch profile := strings.ToLower(strings.TrimSpace(fmt.Sprint(raw))); profile {
+	case "default", "group-1":
+		return profile, true
+	default:
+		return "default", false
+	}
+}
+
 // DispatchPhase 返回某阶段的派发方式（inline / subagent）。
 //
 // phase 取 research / implement / check。阶段缺省、auto 或非法值都跟随全局
@@ -147,7 +164,7 @@ func dispatchPhaseFromMode(mode string) string {
 
 // UnknownDispatchPhases 返回 `dispatch` 下不在允许集中的键，按字典序排序。
 //
-// Phase 3（收尾 / commit /
+// 允许集只有 mode / profile / research / implement / check。Phase 3（收尾 / commit /
 // archive）没有派发行为，`dispatch.finish` 之类不会被任何取值函数读取；
 // doctor 用它把这类无效开关报成 warning。`dispatch` 不是映射时返回 nil——
 // 非映射形态由各取值函数静默忽略，判定未知键没有意义。
@@ -166,7 +183,7 @@ func (c *Config) UnknownDispatchPhases() []string {
 	var unknown []string
 	for key := range m {
 		switch key {
-		case "mode", "research", "implement", "check":
+		case "mode", "profile", "research", "implement", "check":
 		default:
 			unknown = append(unknown, key)
 		}

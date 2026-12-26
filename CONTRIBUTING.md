@@ -33,6 +33,8 @@ docs/                      对外文档与品牌资源
 
 `.specrune/spec/` 是本仓约定的权威，改行为前先改规格。
 
+调研策略与验证结果见[调研路由组](./docs/routing-profiles-proposal.md)。
+
 ## 常用命令
 
 ```bash

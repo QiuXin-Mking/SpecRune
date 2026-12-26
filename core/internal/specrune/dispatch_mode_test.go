@@ -353,3 +353,47 @@ func TestHasSubagentPlatformIgnoresDispatchMode(t *testing.T) {
 		}
 	}
 }
+
+func TestResearchRoutingProfile(t *testing.T) {
+	for _, template := range WorkflowTemplates() {
+		t.Run(template.ID, func(t *testing.T) {
+			_, w := writeSlotWorkflowMD(t, template.Content)
+			for _, tc := range []struct {
+				name, status, mode, research, profile string
+				want                                  bool
+			}{
+				{"default", StatusPlanning, "auto", "auto", "default", false},
+				{"unknown", StatusPlanning, "auto", "auto", "group-2", false},
+				{"group", StatusPlanning, "auto", "auto", "group-1", true},
+				{"inline", StatusPlanning, "auto", "inline", "group-1", false},
+				{"global inline", StatusPlanning, "inline", "auto", "group-1", false},
+				{"override", StatusPlanning, "inline", "subagent", "group-1", true},
+				{"implement", StatusInProgress, "auto", "auto", "group-1", false},
+				{"child", StatusDelegated, "auto", "auto", "group-1", false},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					opts := map[string]any{"mode": tc.mode, "research": tc.research}
+					in := BreadcrumbInput{Status: tc.status, TaskID: "sample"}
+					base, _ := BuildBreadcrumb(w, in, dispatchConfig(opts))
+					opts["profile"] = tc.profile
+					cfg := dispatchConfig(opts)
+					got, _ := BuildBreadcrumb(w, in, cfg)
+					if unknown := cfg.UnknownDispatchPhases(); len(unknown) != 0 {
+						t.Fatalf("unknown keys: %v", unknown)
+					}
+					if !tc.want {
+						if got != base {
+							t.Fatalf("unexpected change to default breadcrumb: %s", got)
+						}
+						return
+					}
+					for _, phrase := range []string{"[SR:research-lite]", "independent", "budget", "task checks"} {
+						if !strings.Contains(got, phrase) {
+							t.Errorf("missing %q in %s", phrase, got)
+						}
+					}
+				})
+			}
+		})
+	}
+}

@@ -131,3 +131,27 @@ func TestLocalWorkflowStateDelegatedMissingWorkflowMD(t *testing.T) {
 		t.Errorf("缺省整缺退化必须保持纯状态标记（现行为）:\n%s", res.Block)
 	}
 }
+
+func TestResearchProfileBoundChild(t *testing.T) {
+	root := newWorkflowStateProject(t, false)
+	for path, body := range map[string]string{
+		"config.yaml": "dispatch:\n  profile: group-1\n",
+		"workflow.md": specrune.DefaultWorkflowMD(),
+		".runtime/sessions/opencode_ses_profile.json": `{"current_task":"12-16-profile"}`,
+		"tasks/12-16-profile/task.json":               `{"id":"profile","status":"planning"}`,
+	} {
+		file := filepath.Join(root, ".specrune", path)
+		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, role := range []string{"", specrune.RoleSubagent} {
+		res := runLocalWorkflowState(t, root, "opencode_ses_profile", role)
+		if res.Status != specrune.StatusPlanning || strings.Contains(res.Block, "Research group-1") != (role == "") {
+			t.Fatalf("role=%q: %+v", role, res)
+		}
+	}
+}
