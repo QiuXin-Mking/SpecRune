@@ -1,0 +1,30 @@
+{
+  "id": "agent-evaluation-blueprint",
+  "name": "agent-evaluation-blueprint",
+  "title": "提供 Agent 量化评估指标与跨项目调研模板",
+  "description": "说明如何区分正式验收与审查记录，如何处理重复、冲突和缺失样本。",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "qx",
+  "assignee": "qx",
+  "createdAt": "2026-12-26",
+  "completedAt": "2026-12-26",
+  "branch": "research/agent-evaluation",
+  "base_branch": "master",
+  "worktree_path": null,
+  "commit": "41d2906e",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "decompose_reason": "",
+  "relatedFiles": [
+    "README.md",
+    "docs/agent-evaluation-blueprint.md"
+  ],
+  "notes": "本地分支整理完成，未记录上游合并。",
+  "meta": {}
+}

@@ -28,6 +28,8 @@ AI 写代码很快，但没人管它「该做什么、做到了哪、是不是�
 | 健康检查 | `doctor` 校验技能 frontmatter、manifest 引用与安装物；`specs --check` 校验规格内引用 |
 | 生命周期管理 | `update`（模板三向合并）、`upgrade`（自更新：独立二进制走 GitHub Release，npm 安装走 npm，再经 npx 把已装的宿主插件升到同一版本）、`uninstall`、`ablate` / `restore` |
 
+[Agent 量化评估蓝图](./docs/agent-evaluation-blueprint.md) 提供七项指标、可复算示例和跨项目调研模板。
+
 ## 安装
 
 ### 方式一：npm（推荐）
