@@ -114,6 +114,10 @@ func TestTaskCommandDefaultOutputIsCompact(t *testing.T) {
 		}
 		got := out.String()
 		assertCompactOutput(t, "archive", got)
+		if !strings.Contains(got, "自然耗时 ") || strings.Contains(got, "自然耗时 不可用") || !strings.Contains(got, "Agent 执行耗时 不可用") {
+			t.Fatalf("归档耗时错误: %s", got)
+		}
+		// 显式 --no-commit 时不得声称自动提交过。
 		if strings.Contains(got, "自动提交") {
 			t.Fatalf("--no-commit 的归档行不该提自动提交:\n%s", got)
 		}
@@ -189,18 +193,40 @@ func TestTaskCommandVerboseKeepsHints(t *testing.T) {
 	})
 
 	t.Run("archive", func(t *testing.T) {
-		app, _, out := newGapTestApp(t)
-		ref := jsonTask(t, app, "slim-v-archive")
+		app, _, dir, out := newStatusTestTask(t, "slim-v-archive")
+		ref := filepath.Base(dir)
+		// 模拟没有精确创建时间的旧任务。
+		if err := os.Remove(filepath.Join(dir, "task-timing.json")); err != nil {
+			t.Fatal(err)
+		}
 		out.Reset()
 		if err := app.cmdTask([]string{"archive", ref, "--no-commit", "--verbose"}); err != nil {
 			t.Fatalf("archive --verbose: %v", err)
 		}
 		got := out.String()
-		// 旧形态第二行是归档后的仓库相对路径；默认模式已把它折掉。
-		if lines := slimLines(got); len(lines) < 2 || !strings.Contains(got, "archive/") {
+		if !strings.Contains(got, "自然耗时 不可用") || !strings.Contains(got, "Agent 执行耗时 不可用") || !strings.Contains(got, "计时说明") {
+			t.Fatalf("archive --verbose 缺耗时或计时说明: %s", got)
+		}
+		if lines := slimLines(got); len(lines) < 2 || !strings.HasSuffix(lines[len(lines)-1], "/"+ref) {
 			t.Fatalf("archive --verbose 缺归档路径行:\n%s", got)
 		}
 	})
+}
+
+func TestArchiveTimingText(t *testing.T) {
+	hour, active, zero, short := int64(3600000), int64(1620000), int64(0), int64(123)
+	for _, tc := range []struct {
+		timing specrune.TaskTiming
+		want   string
+	}{
+		{specrune.TaskTiming{ElapsedMS: &hour, ActiveMS: &active, Partial: true}, "自然耗时 1小时 0分 0秒 · Agent 执行耗时 27分 0秒（不完整）"},
+		{specrune.TaskTiming{ElapsedMS: &short, ActiveMS: &zero}, "自然耗时 <1秒 · Agent 执行耗时 0秒"},
+		{specrune.TaskTiming{}, "自然耗时 不可用 · Agent 执行耗时 不可用"},
+	} {
+		if got := archiveTimingText(tc.timing); got != tc.want {
+			t.Errorf("got %q, want %q", got, tc.want)
+		}
+	}
 }
 
 // TestTaskCommandJSONFieldsUnchanged 锁 PRD R3：`--json` 的字段集合逐命令不变。

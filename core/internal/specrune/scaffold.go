@@ -1236,13 +1236,16 @@ func InitProject(repoRoot string, p InitParams) (*InitResult, error) {
 		}
 	}
 	taskName, terr := EnsureInitTasks(repoRoot, dev, projectType, initPkgs, isFirstInit, hadDeveloperFile)
-	if terr != nil {
+	if taskName != "" {
+		res.InitTask = taskName
+		if terr != nil {
+			res.Notes = append(res.Notes, "引导任务已创建，计时起点保存失败："+terr.Error())
+		}
+	} else if terr != nil {
 		// 引导/加入任务创建失败不该让整个 init 失败：`.specrune/` 已经完整落盘。但此时
 		// isFirstInit / hadDeveloperFile 的磁盘状态已被本次 init 改写，重跑 init 不会再走进
 		// 任何建任务分支——提示手动创建或删掉重来。
 		res.Notes = append(res.Notes, "引导任务创建失败（可手动 task create，或删除 .specrune 后重新 init）: "+terr.Error())
-	} else if taskName != "" {
-		res.InitTask = taskName
 	}
 
 	return res, nil

@@ -1309,6 +1309,31 @@ func dashIfEmpty(s string) string {
 	return s
 }
 
+func archiveDuration(ms *int64) string {
+	if ms == nil || *ms < 0 {
+		return "不可用"
+	}
+	if *ms > 0 && *ms < 1000 {
+		return "<1秒"
+	}
+	seconds := *ms / 1000
+	if seconds >= 3600 {
+		return fmt.Sprintf("%d小时 %d分 %d秒", seconds/3600, seconds/60%60, seconds%60)
+	}
+	if seconds >= 60 {
+		return fmt.Sprintf("%d分 %d秒", seconds/60, seconds%60)
+	}
+	return fmt.Sprintf("%d秒", seconds)
+}
+
+func archiveTimingText(timing specrune.TaskTiming) string {
+	active := archiveDuration(timing.ActiveMS)
+	if timing.Partial && timing.ActiveMS != nil {
+		active += "（不完整）"
+	}
+	return "自然耗时 " + archiveDuration(timing.ElapsedMS) + " · Agent 执行耗时 " + active
+}
+
 func (a *App) taskArchive(args []string) error {
 	flags := parseArgs(args, "skip-branch-validation", "no-commit", "json", "verbose", "help", "h")
 	if a.taskHelpShortCircuit(flags) {
@@ -1363,11 +1388,16 @@ func (a *App) taskArchive(args []string) error {
 		// 操作层失败另有 stderr 警告。
 		commitNote = "（未自动提交）"
 	}
+	timing := archiveTimingText(ares.Timing)
 	if !flags.boolFlag("verbose") {
-		u.Println(u.OkMark() + " 已归档: " + u.Bold(remote.DirName) + " -> archive/" + remote.Month + "/" + u.Muted(commitNote))
+		u.Println(u.OkMark() + " 已归档: " + u.Bold(remote.DirName) + " -> archive/" + remote.Month + "/" + u.Muted(commitNote) + " · " + timing)
 		return nil
 	}
 	u.OKf("%s 已归档: %s -> archive/%s/", u.OkMark(), u.Bold(remote.DirName), remote.Month)
+	u.Println(timing)
+	if ares.Timing.Reason != "" {
+		u.Println("计时说明　" + ares.Timing.Reason)
+	}
 	if remote.Committed {
 		u.OK(fmt.Sprintf("chore(task): archive %s", remote.DirName), "已自动提交")
 	} else if !noCommit {

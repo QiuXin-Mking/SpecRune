@@ -11,6 +11,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 )
 
 // BlankChars 是判定 title / description 是否为空时要剔除的字符集合。
@@ -496,7 +497,8 @@ func CreateTask(repoRoot string, p CreateParams) (*CreateResult, error) {
 		}
 	}
 
-	today := Today()
+	created := time.Now()
+	today := created.Format(time.DateOnly)
 
 	// 记录 PR 目标分支。优先用仓库真实默认分支（origin/HEAD），
 	// 这样从特性分支建的任务不会把自己的分支写成 PR 目标。
@@ -610,6 +612,9 @@ func CreateTask(repoRoot string, p CreateParams) (*CreateResult, error) {
 		}
 	}
 
+	if err := initTiming(taskDir, created); err != nil {
+		warnings = append(warnings, fmt.Sprintf("任务计时起点保存失败：%v", err))
+	}
 	res := &CreateResult{
 		DirName:    dirName,
 		TaskDir:    taskDir,
@@ -972,6 +977,7 @@ type ArchiveParams struct {
 
 // ArchiveResult 是归档结果。
 type ArchiveResult struct {
+	Timing      TaskTiming `json:"-"`
 	DirName     string
 	ArchivedRef string
 	Month       string
@@ -1124,6 +1130,7 @@ func ArchiveTask(repoRoot string, p ArchiveParams) (*ArchiveResult, error) {
 	// 指针清理排在移动**成功之后**：移动是不可逆动作，把它排到最前、成功后
 	// 再做可重复的清理，失败路径就不必回滚指针——指针从未被动过。
 	// 清指针与状态无关（req:task-lifecycle#task-cancel-and-setmeta）。
+	archiveTiming(repoRoot, clearRef, dest, time.Now(), res)
 	ClearTaskFromSessions(repoRoot, clearRef)
 
 	// dest 是 ResolveTaskDir 产物的物理前缀形态，与词法 repoRoot 直调

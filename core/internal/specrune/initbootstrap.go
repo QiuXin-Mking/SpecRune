@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 	"unicode"
 
 	"golang.org/x/text/cases"
@@ -263,7 +264,7 @@ func WriteInitTaskSkeleton(repoRoot, taskName string, taskJSON map[string]any, p
 		_ = os.RemoveAll(taskDir)
 		return false, err
 	}
-	return true, nil
+	return true, initTiming(taskDir, time.Now())
 }
 
 // EnsureInitTasks 按 init 的两分支规则创建引导/加入任务。
@@ -288,24 +289,18 @@ func EnsureInitTasks(repoRoot, developer string, t SpecProjectType, packages []I
 		taskJSON := bootstrapTaskJSON(developer, t, packages)
 		prd := bootstrapPRDContent(t, packages)
 		created, err := WriteInitTaskSkeleton(repoRoot, BootstrapTaskName, taskJSON, prd)
-		if err != nil {
-			return "", err
-		}
 		if created {
-			return BootstrapTaskName, nil
+			return BootstrapTaskName, err
 		}
-		return "", nil
+		return "", err
 
 	case !hadDeveloperFile:
 		taskName := JoinerTaskPrefix + SlugifyDeveloperName(developer)
 		created, err := WriteInitTaskSkeleton(repoRoot, taskName, joinerTaskJSON(developer, taskName), joinerPRDContent(developer))
-		if err != nil {
-			return "", err
-		}
 		if created {
-			return taskName, nil
+			return taskName, err
 		}
-		return "", nil
+		return "", err
 
 	default:
 		return "", nil

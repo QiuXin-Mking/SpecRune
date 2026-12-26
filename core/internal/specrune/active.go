@@ -836,6 +836,7 @@ func SetActiveTask(repoRoot, taskRef string, o ResolveOptions) error {
 	if ctx == nil {
 		ctx = map[string]any{}
 	}
+	previous := stringValue(ctx[keyCurrentTask])
 	maps.Copy(ctx, sessionMetadata(o, contextKey))
 	ctx[keyCurrentTask] = canonical
 	if _, ok := ctx[keyCurrentRun]; !ok {
@@ -844,6 +845,11 @@ func SetActiveTask(repoRoot, taskRef string, o ResolveOptions) error {
 	// 写一律走新键路径（回退只读——旧文件下次绑定时被新键取代）。
 	if !writeSessionRaw(SessionPath(repoRoot, contextKey), ctx) {
 		return fmt.Errorf("写入会话文件失败: %s", SessionPath(repoRoot, contextKey))
+	}
+	if previous != canonical {
+		now := time.Now().UnixMilli()
+		recordTimingEdge(repoRoot, previous, contextKey, now, false)
+		recordTimingEdge(repoRoot, canonical, contextKey, now, true)
 	}
 	return nil
 }
@@ -910,6 +916,7 @@ func ClearTaskFromSessions(repoRoot, taskRef string) int {
 			continue
 		}
 		if err := os.Remove(path); err == nil {
+			recordTimingEdge(repoRoot, target, strings.TrimSuffix(e.Name(), ".json"), time.Now().UnixMilli(), false)
 			cleared++
 		}
 	}

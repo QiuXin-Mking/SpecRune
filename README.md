@@ -21,6 +21,7 @@ AI 写代码很快，但没人管它「该做什么、做到了哪、是不是�
 | 自动上下文注入 | 宿主钩子/插件拉起注入桥（Pi / OpenCode / DSH 共用 `hook-serve`，Claude Code / Codex 走专用事件适配），每轮注入开发者身份、git 状态、活跃任务、工作流阶段 |
 | 注入可观测 | 每份注入落快照（含命中原因与裁剪原因），`snapshot list / show / diff` 可回放任意两轮 |
 | 任务状态机 | create / start / current / finish / archive，会话绑定显式，worktree 天然隔离 |
+| 归档计时 | `task archive` 显示从创建到归档的自然耗时，以及有运行记录的 Agent 执行耗时。并行时段只算一次，数据不全会标注 |
 | 子代理派发 | `specrune-implement` / `specrune-check` / `specrune-research`，上下文按清单编译，五个宿主各自接线 |
 | [调研路由组](./docs/routing-profiles-proposal.md) | 通过 `dispatch.profile: group-1` 启用分场景并发调研和按需查漏，默认沿用宿主模型 |
 | 技能与命令 | 11 个 `specrune-*` 技能（会话续接、需求收敛、实现、检查、收尾、规范维护、离线看板…），Pi / OpenCode / Claude Code 另有斜杠命令，DSH 另有无人值守驱动 |
@@ -29,6 +30,13 @@ AI 写代码很快，但没人管它「该做什么、做到了哪、是不是�
 | 生命周期管理 | `update`（模板三向合并）、`upgrade`（自更新：独立二进制走 GitHub Release，npm 安装走 npm，再经 npx 把已装的宿主插件升到同一版本）、`uninstall`、`ablate` / `restore` |
 
 [Agent 量化评估蓝图](./docs/agent-evaluation-blueprint.md) 提供七项指标、可复算示例和跨项目调研模板。
+
+### 归档计时
+
+- 普通创建及初始化派生任务的目录含独立的 `task-timing.json`。文件在创建时保存随机实例标识和精确的 UTC 创建时间，在成功移动目录后、提交和钩子前记录归档时刻。保留原任务文件日期和状态含义。归档失败不写终点。
+- `elapsedMs` 包括等待、暂停及完成后到归档的时间。`activeMs` 取任务绑定期间可核验的运行时段并集，先扣除各会话明确的人工等待，再合并重叠。绑定切换切段，不按任务树累加子任务。有效零值写 0，未知为 null。部分数据以 `partial` 和 `reason` 说明。旧任务不推算起点。
+- 本地 `.specrune/.runtime/task-timing/` 保存按实例分隔的绑定事件，仅含上下文键、时间和绑定状态。归档摘要不含会话身份和对话。当前只解析绑定的 Codex 本机会话及有父子证据的子线程。其他宿主、缺少日志或时间异常时不猜测。未结束轮只取可确认的活动。异步提问后的未知等待不计入确定值。
+- 文本模式在原归档成功提示中展示双耗时，详细模式可解释缺失。归档 `--json` 原五键不变。附属计时异常不阻止任务归档。
 
 ## 安装
 

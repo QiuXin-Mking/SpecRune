@@ -104,6 +104,8 @@
 
 验证：go test ./internal/specrune ./internal/cli（归档状态/日期判据与指针清理断言）。
 
+- 独立计时摘要 `<task>/task-timing.json` 记录精确创建与成功移动时刻、自然耗时和去重后的 Agent 执行毫秒数。缺失为 null，不推算旧日期。归档 JSON 五键不变。
+
 ---
 
 ## 任务目录命名与 slug {#task-dir-naming}
