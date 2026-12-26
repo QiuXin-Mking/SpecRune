@@ -41,10 +41,10 @@ class StatuslineTest(unittest.TestCase):
         self.respond.__globals__["_week_cache"].clear()
 
     def test_ignores_personal_week(self):
-        self.assertEqual(self.footer()[0], ("团队周待更新", "yellow"))
+        self.assertEqual(self.footer()[0], ("周待更新", "yellow"))
         self.write_weeks("personal", [(1, "prolite", 98, 3600)])
         spans = self.footer(id="personal")
-        self.assertEqual(spans[0], ("团队周待更新", "yellow"))
+        self.assertEqual(spans[0], ("周待更新", "yellow"))
         self.assertFalse(any("个人周" in text or "◀" in text for text, _ in spans))
 
     @patch("time.time", return_value=1700000000)
@@ -53,9 +53,9 @@ class StatuslineTest(unittest.TestCase):
         for remaining, label in [(316800, "3d 16h"), (86400, "1d 0h"), (86399, "23h 59m"),
                                  (3600, "1h 0m"), (3599, "59m"), (60, "1m"), (59, "<1m")]:
             clock.return_value = 1700316800 - remaining
-            self.assertEqual(self.footer()[0], (f"团队周 44% ({label})", "cyan"))
+            self.assertEqual(self.footer()[0], (f"周 44% ({label})", "cyan"))
         clock.return_value = 1700316800
-        self.assertEqual(self.footer()[0], ("团队周待更新", "yellow"))
+        self.assertEqual(self.footer()[0], ("周待更新", "yellow"))
 
     @patch("time.time", return_value=1700000000)
     def test_latest_team_week_across_threads(self, clock):
@@ -65,7 +65,7 @@ class StatuslineTest(unittest.TestCase):
             self.write_weeks("new", [(2, team, percent, 3600), (3, "prolite", 98, 3600)])
             for thread in ("old", "new", "unknown"):
                 spans = self.footer(id=thread)
-                self.assertEqual(spans[0], (f"团队周 {percent}% (1h 0m)", "cyan" if percent < 90 else "red"))
+                self.assertEqual(spans[0], (f"周 {percent}% (1h 0m)", "cyan" if percent < 90 else "red"))
                 self.assertFalse(any("个人周" in text or "◀" in text for text, _ in spans))
 
     def test_worktrees(self):

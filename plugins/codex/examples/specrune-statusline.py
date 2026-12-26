@@ -176,7 +176,7 @@ def team_weekly_usage():
 
 def team_week_label(percent, remaining):
     if percent is None:
-        return "团队周待更新"
+        return "周待更新"
     hours, minutes = divmod(int(remaining // 60), 60)
     days, hours = divmod(hours, 24)
     if days:
@@ -185,7 +185,7 @@ def team_week_label(percent, remaining):
         countdown = f"{hours}h {minutes}m"
     else:
         countdown = f"{minutes}m" if minutes else "<1m"
-    return f"团队周 {percent:g}% ({countdown})"
+    return f"周 {percent:g}% ({countdown})"
 
 
 def render(state):

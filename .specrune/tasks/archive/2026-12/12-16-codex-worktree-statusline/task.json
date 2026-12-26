@@ -1,7 +1,7 @@
 {
   "id": "codex-worktree-statusline",
   "name": "codex-worktree-statusline",
-  "title": "可选的多工作树状态栏与团队周用量倒计时",
+  "title": "可选的多工作树状态栏与周用量倒计时",
   "description": "从同一工作区操作多个仓库时，按 Codex 线程绑定展示各工作树的分支、增删行数和未跟踪文件，并标记分支不一致。",
   "status": "completed",
   "dev_type": null,
