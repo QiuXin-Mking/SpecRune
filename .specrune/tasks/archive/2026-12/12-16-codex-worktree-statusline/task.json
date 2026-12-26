@@ -1,0 +1,31 @@
+{
+  "id": "codex-worktree-statusline",
+  "name": "codex-worktree-statusline",
+  "title": "可选的多工作树状态栏与周用量倒计时",
+  "description": "从同一工作区操作多个仓库时，按 Codex 线程绑定展示各工作树的分支、增删行数和未跟踪文件，并标记分支不一致。",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "qx",
+  "assignee": "qx",
+  "createdAt": "2026-12-16",
+  "completedAt": "2026-12-26",
+  "branch": "feature/codex-statusline",
+  "base_branch": "master",
+  "worktree_path": null,
+  "commit": "7e5a8211",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [
+    "plugins/codex/README.md",
+    "plugins/codex/examples/specrune-statusline.py",
+    "plugins/codex/examples/test_statusline.py"
+  ],
+  "notes": "本地分支整理完成，未记录上游合并。",
+  "meta": {},
+  "decompose_reason": ""
+}

@@ -178,3 +178,26 @@ npm test
 ```
 
 包内 agents 与 `hooks.json` 是 Codex 适配的权威副本；CLI 不再 embed 平台资产。
+
+## 可选的 Codex 状态栏
+
+需要 Git、Python 3.9+ 和支持 MCP 状态栏的 Codex。默认安装不会启用此功能。从 SpecRune 源码复制 [状态栏脚本](./examples/specrune-statusline.py) 到目标工作区的 `.codex/hooks/specrune-statusline.py`。脚本按这个目录层级定位工作区。将下列配置合并到 Codex 配置文件的对应表中，替换为实际绝对路径，再重启 Codex。
+
+```toml
+[features]
+tui_extensions_statusline = true
+
+[tui]
+status_line_provider = { server = "specrune-worktrees", tool = "statusline" }
+status_line_use_colors = true
+
+[mcp_servers.specrune-worktrees]
+command = "python3"
+args = ["-B", "-u", "/path/to/workspace/.codex/hooks/specrune-statusline.py"]
+```
+
+从工作区根目录启动时，脚本按线程绑定读取任务的 `meta.repository_worktrees`，再回退到单个 `worktree_path` 或当前目录。默认显示仓库名，可在脚本中设置 `LABELS = {"frontend": "前端", "backend": "后端"}`。配置了基线时，增删行数从共同祖先算到工作区，否则从 HEAD 算起。未跟踪文件单独计数。
+
+状态栏显示团队周用量和距离重置的时间，例如「周 10% (3d 16h)」。不足一天时显示小时和分钟，不足一小时显示分钟，最后一分钟显示 `<1m`。已用额度达到 90% 时变红。没有有效记录时显示「周待更新」。
+
+脚本只在本机读取 `CODEX_HOME`（默认 `~/.codex`）下最近七天更新的会话日志，跨线程选取最新的有效团队套餐（`self_serve_business_prolite`）七天窗口。个人套餐记录不会影响显示。多个团队共用同一日志目录时，以最新记录为准。
