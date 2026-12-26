@@ -35,6 +35,8 @@
 - **输出**：走 ui 层反馈行语法（req:cli-contract#cli-interaction-style）。升级成功后提示可运行 `specrune update` 同步
   `.specrune/` 模板，但不代劳（模板三向合并属 `update` 的交互职责，req:scope#what-is-in-scope）。
 
+验证：go test ./internal/cli ./internal/specrune（upgrade 渠道分流、校验失败安全与版本比较断言）。
+
 ## 已知限制与边界 {#upgrade-known-limits}
 
 - `checksums.txt` 未签名，只防**传输损坏**，不防 release 资产被投毒——防投毒依赖
@@ -52,6 +54,8 @@
   进程退出、排空输出管道）才返回，所以单个宿主的安装一步实际上界是 300 s 加 10 s；后台
   跟随链不设超时，不受此影响。
 
+验证：go test ./internal/cli（upgrade 已知限制断言）。
+
 ---
 
 ## npm 渠道与宿主安装器的取用 {#installer-self-update}
@@ -68,22 +72,18 @@ npx --yes <包名>@<精确版本> <子命令> [参数]
 |---|---|---|---|
 | `specrune upgrade` 的 npm 渠道 | `install --scope project --dir <项目根>` | 刚升到的 CLI 版本；CLI 已是最新则取自身版本 | 前台同步，输出透传，每宿主 300 s 超时 |
 | 后台跟随链（req:upgrade-contract#auto-update-contract） | 同上 | 当前 CLI 版本 | detached，写日志，不设超时 |
-| DSH 面板的宿主管理（opencode / pi / claude / codex 四宿主，不含 DSH 自己） | `status` / `install` / `uninstall` | 本机 `specrune version` 去掉 `v`；取不到用面板包自身版本 | 前台同步，`status` 60 s，`install` / `uninstall` 300 s |
 | 用户手工 | `install` / `status` / `uninstall` | 文档不钉版本 | 直接在终端运行；global scope 的宿主安装没有自动链 |
 
 - 旗标写在位置参数**之前**（`npx --yes pkg@1.2.3 install --scope project`），npx 才不会把
   旗标当成包的一部分。
 - DSH 自己不是 npx 安装器宿主：`specrune-dsh-host` 是标准组合包，由 DSH 插件管理器
   （Plugins 页，或 `dsh plugin --profile <p> add specrune-dsh-host`）安装/更新/卸载，
-  不在本表也不在面板的宿主管理里。
+  不在本表的安装器升级范围内。
 - `--yes` 必须显式写出：detached 子进程没有 stdin，npx 等不到确认。
 - `@<精确版本>` 必须写出：装进项目的安装器版本要和 CLI 对得上。发布顺序是插件包先、
   父包最后（req:npm/npm-distribution#publish-contract），CLI 存在时它要的安装器版本
   一定已发布。
 - 子进程环境固定 `SPECRUNE_AUTO_UPDATE=0`，安装器再调 CLI 时不会递归触发。
-- DSH 面板取不到本机 CLI 版本时，宿主管理整体返回 `error` 并提示先装 CLI
-  （`npx specrune init`）；npx 启动失败或非 0 退出同样算 `error`，不设单独的「安装器
-  缺失」状态。
 - **CLI 的 npm 渠道**（`core/internal/cli/npm.go`）：`npm view specrune@latest version`
   → 不是最新则 `npm i -g specrune@<latest>`；随后对**当前项目**里有记录
   （`.specrune/.state/plugins/<adapter>.json`）、名单内、且安装仍有实物（孤儿判据见
@@ -106,6 +106,8 @@ npx --yes <包名>@<精确版本> <子命令> [参数]
 （`<adapter>: 不是已知宿主，跳过`），不计失败、不 spawn。新宿主随同一个版本集加进白名单；
 这张表只做安全过滤，CLI 仍然不做宿主的安装决策（req:guides/platform-registry#scope-and-triggers）。
 
+验证：go test ./internal/cli（npm 渠道、白名单与 300s 超时断言）。
+
 ## 项目安装自动跟随升级 {#auto-update-contract}
 
 > **边界改写（2026-11-12）**：本节只覆盖**项目骨架与宿主插件**的自动跟随；`upgrade`
@@ -117,6 +119,8 @@ npx --yes <包名>@<精确版本> <子命令> [参数]
 （`core/internal/cli/autoupdate.go`）。它只读 `.specrune/.version` 与
 `.specrune/.state/plugins/*.json`，比较版本后 detached spawn 现有命令，**不执行升级
 逻辑本身**；检测、加锁或 spawn 的任何失败都在内部吞掉，不影响本帧响应与预算。
+
+验证：go test ./internal/cli（hook-serve 触发点与失败吞咽断言）。
 
 ## 触发判据 {#auto-update-trigger}
 
@@ -140,6 +144,8 @@ npx --yes <包名>@<精确版本> <子命令> [参数]
   发布版 `0.12.0`）不算「更旧」，仍走全量检测，让发布版能推进 `.version`。
 - 配置 `auto_update.enabled: false` 时只写 `disabled` 状态、不 spawn（抢锁失败时
   本轮直接跳过、不写状态）；重新打开后同一 CLI 版本仍可再次触发。
+
+验证：go test ./internal/cli（触发判据、孤儿不触发与去重单调断言）。
 
 ## 动作与幂等 {#auto-update-actions}
 
@@ -178,6 +184,8 @@ npx --yes <包名>@<精确版本> <子命令> [参数]
   改名失败（Windows 下旧进程仍握着句柄）照常追加，不阻断触发。轮转挡不住一次进行中的失控写入，
   只保证每次触发之前回到上限以内。
 
+验证：go test ./internal/cli（动作幂等、锁与日志轮转断言）。
+
 ## 可见性与存量 {#auto-update-visibility}
 
 - OpenCode / Pi 插件读取状态文件，在 `session.context` 的**易变段**追加一行：升级已
@@ -191,6 +199,8 @@ npx --yes <包名>@<精确版本> <子命令> [参数]
   `specrune upgrade` 负责（req:upgrade-contract#installer-self-update）。
 - 存量：npm 全局只剩 `specrune`；随 0.13.0 及更早版本落在全局的 `specrune-<host>` 不再被
   读取或升级，手工命令照常可用，想清理就 `npm rm -g <包名>`。
+
+验证：go test ./internal/cli ./internal/specrune（易变段可见性与存量处理断言）。
 
 ## 附录
 
@@ -209,3 +219,5 @@ v0.1.1 曾裁决「不设 upgrade 命令、不联网下载二进制」（req:sco
 安全面评估：无常驻进程、无跨进程协议（req:architecture#injection-bridge-percall），升级只替换「正在运行的这个文件」，
 不引入新的常驻面或网络服务面；版本错配仍由「宿主 spawn 时拿到 PATH 上的版本」
 自然消解，本命令不改变该结论。
+
+验证：人工审阅（背景与裁决记录）。

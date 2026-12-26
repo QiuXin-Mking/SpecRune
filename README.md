@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/specrune-lockup-dark.svg">
-    <img src="docs/brand/specrune-lockup.svg" alt="SpecRune" width="520">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SpecRune/logo/main/SpecRune-E2/SVG/SpecRune-E2-Dark.svg">
+    <img src="https://raw.githubusercontent.com/SpecRune/logo/main/SpecRune-E2/SVG/SpecRune-E2.svg" alt="SpecRune" width="128">
   </picture>
 </p>
 
@@ -218,4 +218,6 @@ specrune-opencode install --scope project   # 缺 .specrune/ 会自动 init
 
 ## 许可证
 
-[MIT](LICENSE)。
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
+[MIT + No Capture License (MITNC-1.1)](LICENSE)，SPDX：`LicenseRef-MITNC-1.1`。这是 source-available 许可，不是 OSI 开源许可（`NC` 指 No Capture）；许可正文与适用条件见 [LICENSE](LICENSE)，上游模板见 <https://github.com/the-shop/mitnc>。

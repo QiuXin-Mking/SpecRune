@@ -11,6 +11,7 @@
     "src",
     "lib",
     "agents",
+    "assets",
     "hooks.json",
     "README.md"
   ],
@@ -29,7 +30,7 @@
   "bugs": {
     "url": "https://github.com/SpecRune/SpecRune/issues"
   },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "keywords": [
     "specrune",
     "codex",
